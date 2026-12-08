@@ -15,9 +15,19 @@ and related pages at hand.
 
 ![Dark Knowledge Hub workspace showing a synthetic service handover guide, its knowledge tree and document outline](docs/assets/screenshots/03-knowledge.png)
 
-| Operations overview | Mobile reader |
-| --- | --- |
-| ![Operations dashboard summarizing the demo workspace](docs/assets/screenshots/02-dashboard.png) | <img src="docs/assets/screenshots/09-mobile-reader.png" alt="Mobile view of the synthetic service handover guide" width="270"> |
+<details>
+<summary>Operations overview</summary>
+
+![Operations dashboard summarizing the demo workspace](docs/assets/screenshots/02-dashboard.png)
+
+</details>
+
+<details>
+<summary>Mobile reader</summary>
+
+<img src="docs/assets/screenshots/09-mobile-reader.png" alt="Mobile view of the synthetic service handover guide" width="270">
+
+</details>
 
 **Track project context** beside the wiki, including ownership, milestones and
 evidence of progress. [View the project workspace screenshot](docs/assets/screenshots/08-project-workspace.png).
