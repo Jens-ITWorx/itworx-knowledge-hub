@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>ItWorx.KnowledgeHub.Application</AssemblyName>
+    <RootNamespace>ItWorx.KnowledgeHub.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ItWorx.KnowledgeHub.Domain/ItWorx.KnowledgeHub.Domain.csproj" />
+    <ProjectReference Include="../ItWorx.KnowledgeHub.Contracts/ItWorx.KnowledgeHub.Contracts.csproj" />
+  </ItemGroup>
+</Project>

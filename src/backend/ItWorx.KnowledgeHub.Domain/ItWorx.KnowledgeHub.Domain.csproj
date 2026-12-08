@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>ItWorx.KnowledgeHub.Domain</AssemblyName>
+    <RootNamespace>ItWorx.KnowledgeHub.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

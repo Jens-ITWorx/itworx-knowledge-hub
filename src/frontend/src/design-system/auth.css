@@ -1,0 +1,159 @@
+/* Pre-authentication screens (Login, Setup) and the bare full-page status screen.
+
+   Split out of the first-generation `src/styles.css`. The two-column split shell itself
+   was restyled in V2-R3 (docs/adr/ADR-027-v2-r3-context-inspector-and-daily-ux-
+   completeness.md, closing the "login/setup screens remain V1-styled" gap explicitly
+   excluded from V2-M2's scope); it kept living in the V1 stylesheet only because that is
+   where it started. Single column (form only) below 900px, matching every other V2
+   responsive breakpoint. */
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 100vh;
+  background: var(--background);
+}
+
+.auth-brand-panel {
+  display: none;
+}
+
+.auth-mobile-brand { display: flex; align-items: center; gap: .65rem; padding: var(--space-5) var(--space-5) 0; color: var(--text); }.auth-mobile-brand > span:last-child { display: grid; line-height: 1.05; }.auth-mobile-brand strong { font-size: var(--text-label); }.auth-mobile-brand small { color: var(--text-faint); font-size: var(--text-caption); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; }
+
+@media (min-width: 900px) {
+  .auth-shell {
+    /* Keep the two-column composition intentional on wide operator displays.
+       Without this cap the branded half grew indefinitely while the form was
+       stranded at the far edge of an ultrawide monitor. */
+    grid-template-columns: minmax(0, 820px) minmax(380px, 460px);
+    justify-content: center;
+  }
+
+  .auth-brand-panel {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid var(--border-subtle);
+    background:
+      radial-gradient(ellipse at 76% 50%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 52%),
+      linear-gradient(145deg, var(--surface-low), var(--background) 76%);
+    padding: var(--space-8);
+  }
+
+  /* Restore the branded login art without making the sign-in flow depend on a
+     downloaded image. The soft orbital diagram echoes the product's system maps,
+     while the low-contrast grid keeps the tagline and logo as the focus. */
+  .auth-brand-panel::before {
+    position: absolute;
+    z-index: 0;
+    top: 50%;
+    right: -3.5rem;
+    width: min(48vw, 410px);
+    aspect-ratio: 1;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 50%, var(--surface) 0 9%, transparent 9.5%),
+      radial-gradient(circle at 28% 32%, var(--viz-secondary) 0 4px, transparent 5px),
+      radial-gradient(circle at 77% 63%, var(--accent) 0 6px, transparent 7px),
+      radial-gradient(circle at 68% 18%, var(--success) 0 4px, transparent 5px),
+      repeating-radial-gradient(circle, transparent 0 39px, color-mix(in srgb, var(--accent) 17%, transparent) 40px 41px),
+      radial-gradient(circle, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+    box-shadow: 0 0 0 30px color-mix(in srgb, var(--accent) 2%, transparent), 0 0 0 70px color-mix(in srgb, var(--accent) 2%, transparent);
+    opacity: .62;
+    content: "";
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .auth-brand-panel::after {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    content: "";
+    mask-image: linear-gradient(90deg, transparent 10%, black 100%);
+    pointer-events: none;
+  }
+
+  .auth-brand-panel > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .auth-mobile-brand { display: none; }
+}
+
+.auth-brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.auth-brand-mark .product-mark {
+  width: 42px;
+  height: 42px;
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.auth-brand-tagline {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-heading-sm);
+  line-height: 1.5;
+}
+
+.auth-brand-footnote {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-meta);
+}
+
+.auth-form-panel {
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 58%);
+}
+
+.auth-card {
+  position: relative;
+  width: min(100%, 28rem);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 3%, var(--surface)), var(--surface) 42%);
+  box-shadow: var(--shadow-raised);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.auth-card h1 {
+  margin: 0.2rem 0 0.75rem;
+  font-size: var(--text-heading-lg);
+  letter-spacing: -0.02em;
+}
+
+.auth-intro {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+
+.status-screen {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 2rem;
+}
+
+/* OUX-6: the recovery path and the Caps Lock warning are the two things a locked-out
+   operator needs, so neither may be a decoration that only appears on hover. */
+.auth-recovery-hint { margin-top: var(--space-4); border-top: 1px solid var(--border-subtle); padding-top: var(--space-4); line-height: var(--leading-normal); }
+.caps-lock-hint { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); color: var(--warning); font-weight: 650; }
+.caps-lock-hint::before { content: ""; width: 8px; height: 8px; flex: 0 0 auto; border-radius: 2px; background: var(--warning); }

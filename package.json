@@ -1,0 +1,27 @@
+{
+  "name": "itworx-knowledge-hub",
+  "private": true,
+  "packageManager": "pnpm@11.14.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "status": "node scripts/project-status.mjs",
+    "validate:bundle": "node scripts/validate-bundle.mjs",
+    "validate:openapi": "node scripts/validate-openapi.mjs",
+    "verify": "node scripts/verify.mjs",
+    "verify:fast": "node scripts/verify.mjs --fast",
+    "test": "pnpm --filter @itworx/knowledge-hub-web test",
+    "lint": "pnpm --filter @itworx/knowledge-hub-web lint",
+    "typecheck": "pnpm --filter @itworx/knowledge-hub-web typecheck",
+    "build": "pnpm --filter @itworx/knowledge-hub-web build",
+    "dev:web": "pnpm --filter @itworx/knowledge-hub-web dev",
+    "test:web": "pnpm --filter @itworx/knowledge-hub-web test",
+    "test:knowledge-ingestion": "node --test tools/knowledge-ingestion/tests/*.test.mjs",
+    "test:e2e": "pnpm --filter @itworx/knowledge-hub-e2e test"
+  },
+  "devDependencies": {
+    "js-yaml": "^4.1.0"
+  }
+}

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>ItWorx.KnowledgeHub.Contracts</AssemblyName>
+    <RootNamespace>ItWorx.KnowledgeHub.Contracts</RootNamespace>
+  </PropertyGroup>
+</Project>

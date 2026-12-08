@@ -1,0 +1,336 @@
+/* Knowledge document surface — the reading and browsing chrome around a page's prose:
+   breadcrumb, title block, labels, the rendered Markdown itself, provenance, and the
+   attachment/backlink/revision panels beneath it. Plus the search-results list, which
+   renders the same entities in list form.
+
+   Split out of the first-generation `src/styles.css` (V1), which loaded globally
+   alongside this design system and quietly co-owned several of these elements. Nothing
+   here is legacy by intent: these are the live styles for screens the V2 rebuild never
+   restyled, now living where the rest of the design system lives. */
+
+/* Every direct child of the document column shares one left edge and one max-width.
+   The V1 rule used `width: min(100%, 68rem); margin-inline: auto`, which centered each
+   child in its own box, so blocks with a narrower intrinsic cap (the 75ch prose measure)
+   or their own `margin` shorthand (.tag-list, the action bar) each landed on a different
+   left edge — measured live at 877 / 1133 / 1353 px within one document. Width and
+   centering of the column itself belong to `.workspace-page, .knowledge-main` in
+   shell.css. */
+.knowledge-main > * {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: 0;
+}
+
+.breadcrumb {
+  margin-bottom: 1rem;
+}
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-body);
+  color: var(--muted);
+}
+
+.breadcrumb li:not(:last-child)::after {
+  content: "/";
+  margin-left: 0.4rem;
+  color: var(--line);
+}
+
+.breadcrumb button {
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.page-heading > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.page-heading h1 {
+  max-width: 30ch;
+  margin: 0.2rem 0 0.65rem;
+  font-size: var(--text-page-title);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.page-heading p:last-child {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-heading-sm);
+}
+
+.status-chip {
+  justify-self: end;
+  border: 1px solid color-mix(in srgb, var(--green) 35%, var(--line));
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  padding: 0.35rem 0.65rem;
+  font-size: var(--text-meta);
+  font-weight: 700;
+}
+
+.status-chip.warning {
+  border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+@media (max-width: 560px) {
+  .page-heading {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .page-heading h1 {
+    max-width: 100%;
+    font-size: var(--text-display);
+  }
+
+  .status-chip {
+    justify-self: start;
+  }
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-chip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--muted);
+  padding: 0.2rem 0.65rem;
+  font-size: var(--text-label);
+}
+
+.knowledge-layer {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding-inline: 0.45rem;
+}
+
+.layer-source { color: #667085; }
+.layer-curated { color: #087e8b; }
+.layer-study-aid { color: #7a4bb7; }
+
+/* --- Rendered Markdown ---------------------------------------------------------------
+   Server-sanitized HTML, so these element selectors are the only styling hook available.
+   editor.css narrows the measure further inside the live-preview pane. */
+
+.page-content {
+  max-width: 75ch;
+  line-height: 1.65;
+}
+
+/* `.knowledge-main > *` sets a shared width for the document chrome. Keep the
+   rendered prose at the 70–85 character measure specified by the reading design;
+   the more specific direct-child rule otherwise lets the chrome width override it. */
+.knowledge-main > .page-content {
+  max-width: min(100%, 78ch);
+}
+
+.page-content :is(h1, h2, h3, h4) {
+  line-height: 1.25;
+  scroll-margin-top: 5rem;
+}
+
+.page-content pre {
+  overflow-x: auto;
+  border-radius: 0.6rem;
+  background: var(--surface-muted);
+  padding: 0.9rem 1rem;
+}
+
+.page-content table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.page-content th,
+.page-content td {
+  border: 1px solid var(--line);
+  padding: 0.4rem 0.65rem;
+  text-align: left;
+}
+
+/* --- Provenance ---------------------------------------------------------------------- */
+
+.provenance-panel {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--surface) 92%, var(--blue));
+  padding: 0.9rem 1rem;
+  margin-block: 1rem;
+}
+
+.provenance-panel p {
+  margin-block: 0.35rem 0;
+}
+
+.provenance-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.provenance-grid {
+  display: grid;
+  gap: 0.7rem;
+  margin-block-end: 0;
+}
+
+.provenance-grid dt {
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.provenance-grid dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* --- Attachments, backlinks, revisions ------------------------------------------------ */
+
+.page-supplemental {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.attachments,
+.backlinks,
+.revision-history {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  padding: 0.9rem 1.1rem;
+}
+
+.attachments summary,
+.backlinks summary,
+.revision-history summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.attachments .field {
+  margin-top: 0.75rem;
+}
+
+.attachments-list,
+.backlinks-list,
+.revision-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attachments-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.attachment-meta {
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.revision-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.revision-meta {
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.revision-preview {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+/* --- Search results ------------------------------------------------------------------- */
+
+.search-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 42rem;
+  margin-bottom: 1.5rem;
+}
+
+.search-results {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-result-item {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  padding: 0.85rem 1rem;
+  text-align: left;
+}
+
+.search-result-title {
+  font-weight: 700;
+}
+
+.search-result-snippet {
+  color: var(--muted);
+  font-size: var(--text-body);
+}
+
+.search-result-snippet strong {
+  color: var(--text);
+}
+
+.search-result-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}

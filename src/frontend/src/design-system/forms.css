@@ -1,0 +1,383 @@
+/* Forms, feedback banners and the administration screens.
+
+   Split out of the first-generation `src/styles.css`. These are the live styles for the
+   Beheer screen, the editor's metadata row and every plain `.field`-based form; the V2
+   `.button` / `.data-surface` component vocabulary in components.css never replaced
+   them. */
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1.1rem;
+}
+
+.field label {
+  font-weight: 700;
+  font-size: var(--text-body);
+}
+
+.field input {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.62rem 0.75rem;
+  font-size: var(--text-prose);
+  min-height: 2.75rem;
+}
+
+.field input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--blue) 65%, white);
+  outline-offset: 1px;
+}
+
+.password-input-wrap { position: relative; display: block; }
+.password-input-wrap input { width: 100%; padding-right: 4.5rem; }
+.password-visibility-toggle { position: absolute; top: 50%; right: .45rem; transform: translateY(-50%); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--accent); padding: .35rem .45rem; font-size: var(--text-label); font-weight: 700; cursor: pointer; }
+.password-visibility-toggle:hover, .password-visibility-toggle:focus-visible { background: var(--accent-soft); }
+
+.field select {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.55rem 0.7rem;
+  min-height: 2.75rem;
+  font-size: var(--text-prose);
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.field-hint code {
+  font-size: inherit;
+}
+
+.checkbox-field label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.editor-metadata-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.editor-metadata-row .field {
+  min-width: 14rem;
+  flex: 1;
+}
+
+/* --- Actions --------------------------------------------------------------------------- */
+
+/* `color: var(--background)`, not `white`. The V1 rule paired white text with
+   `--accent-strong`, correct only as long as that token stayed dark in both themes — a
+   constraint V1 documented and then lost when tokens.css redefined `--accent-strong` to
+   a pale cyan (#55e7f6) for the dark theme, leaving the login and setup buttons at
+   roughly 1.4:1 white-on-cyan. Following `--background` matches `.button.primary` in
+   components.css and is legible in either theme by construction. */
+.primary-action {
+  width: 100%;
+  min-height: 2.9rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: var(--accent-strong);
+  color: var(--background);
+  font-weight: 700;
+  font-size: var(--text-prose);
+}
+
+.primary-action:disabled {
+  opacity: 0.7;
+}
+
+.secondary-action {
+  min-height: 2.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  padding: 0 0.85rem;
+  font-weight: 600;
+}
+
+.page-action-button {
+  width: auto;
+  padding: 0 1.25rem;
+}
+
+/* --- Feedback -------------------------------------------------------------------------- */
+
+.form-error-summary {
+  margin-bottom: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger);
+  padding: 0.75rem 0.9rem;
+  font-weight: 600;
+}
+
+.form-success {
+  margin-bottom: 1rem;
+  border: 1px solid var(--green);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--green) 10%, var(--surface));
+  color: var(--green);
+  padding: 0.8rem 1rem;
+}
+
+.system-result {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.system-result.error {
+  color: var(--danger);
+}
+
+/* --- Administration --------------------------------------------------------------------- */
+
+.status-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: 1.35rem 1.5rem;
+}
+
+/* Without flex-basis/min-width, a .status-card's leading text block (eyebrow + h2 +
+   description) has no minimum claim on the row's width and gets squeezed down to a
+   near-unreadable single-word-per-line column whenever its sibling action content
+   (e.g. two long service-account preset buttons) is wide enough to dominate the
+   row — real, found via a visual audit against real button labels, not a
+   hypothetical: "Maak een / tijdelijk / token met / uitsluitend / de / rechten..."
+   one to two words per line. flex-wrap above lets the action side drop to its own
+   line once it no longer fits instead of continuing to squeeze the text; this
+   min-width/flex-basis floor keeps the text itself readable long before that
+   point is reached. */
+.status-card > .section-heading { flex: 1 1 280px; min-width: 280px; }
+
+/* .inventory-review reuses .status-card's flex row for its heading, but its own
+   change/proposal lists are real content lists, not compact side-actions — without
+   an explicit full-row basis they end up as a second/third flex item squeezed to a
+   narrow column instead of dropping below the heading, forcing sourceKey text like
+   "svc:adguard-home" to break mid-word even with overflow-wrap: anywhere applied
+   (found via a visual audit, not hypothetical). */
+.status-card > .inventory-proposals, .status-card > .inventory-change-list { flex: 1 1 100%; }
+
+.status-card h2,
+.section-heading h2 {
+  margin: 0.2rem 0 0;
+  font-size: var(--text-heading-md);
+}
+
+@media (max-width: 900px) {
+  .status-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.admin-section {
+  margin-bottom: 1rem;
+}
+
+.admin-course-tagging > .admin-course-tagging-form,
+.admin-course-tagging > .admin-course-tag-preview {
+  flex: 1 1 100%;
+}
+
+.admin-section .section-heading {
+  margin-bottom: 0;
+}
+
+.admin-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface-muted);
+  padding: 1.25rem;
+}
+
+.admin-form .page-action-button {
+  align-self: end;
+}
+
+.admin-list {
+  display: grid;
+  gap: 0.7rem;
+  margin-bottom: 2rem;
+}
+
+.admin-token-panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface-muted);
+}
+
+.admin-token-panel code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.admin-token-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.admin-token-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-token-row small {
+  color: var(--text-faint);
+  font-size: var(--text-meta);
+}
+
+.owner-picker {
+  position: relative;
+}
+
+.owner-picker-control {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  padding: 0 0.5rem;
+}
+
+.owner-picker-control input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0.62rem 0.25rem !important;
+  outline: none;
+}
+
+.owner-picker-spinner {
+  animation: spin 0.9s linear infinite;
+  color: var(--text-faint);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.owner-picker-listbox {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow: auto;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  padding: 0.3rem;
+  list-style: none;
+  box-shadow: var(--shadow-raised);
+}
+
+.owner-picker-listbox li[role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.6rem;
+  cursor: pointer;
+}
+
+.owner-picker-listbox li[role="option"] span {
+  display: grid;
+  min-width: 0;
+}
+
+.owner-picker-listbox li[role="option"] small {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.owner-picker-listbox li[role="option"].active,
+.owner-picker-listbox li[role="option"]:hover {
+  background: var(--surface-low);
+}
+
+.owner-picker-empty {
+  padding: 0.6rem;
+  color: var(--text-faint);
+  font-size: var(--text-meta);
+}
+
+.admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  padding: 1rem 1.15rem;
+}
+
+.admin-row > div {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.admin-row span,
+.admin-row small {
+  color: var(--muted);
+}
+
+.admin-row label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.admin-row select {
+  min-height: 2.4rem;
+}
+
+.admin-row .checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 4.5rem;
+}

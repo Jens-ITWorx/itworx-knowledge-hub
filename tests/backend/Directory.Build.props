@@ -1,0 +1,13 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../../'))" />
+
+  <PropertyGroup>
+    <!--
+      Test projects intentionally use xUnit's idiomatic underscore-separated method
+      naming (e.g. `Method_condition_expectedResult`) instead of PascalCase. CA1707
+      targets production API naming and is not relevant to test method names.
+      CA1861/CA1859 are micro-performance suggestions that do not apply to test code.
+    -->
+    <NoWarn>$(NoWarn);CA1707;CA1861;CA1859</NoWarn>
+  </PropertyGroup>
+</Project>

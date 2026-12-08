@@ -1,0 +1,23 @@
+export type IngestionProposalStatus = "Received" | "Analyzing" | "ReadyForReview" | "ChangesRequested" | "Approved" | "Publishing" | "Published" | "Rejected" | "Failed";
+export type IngestionMutationKind = "CreatePage" | "UpdatePage";
+export type IngestionFeatureFlags = { ingestionProposals: boolean };
+export type IngestionQueueFilters = { status?: IngestionProposalStatus; projectId?: string; submitterId?: string; minAgeDays?: number; risk?: "low" | "medium" | "high"; documentType?: string; pageSize: number };
+export type ProblemDetails = { type?: string; title?: string; detail?: string; status?: number; correlationId?: string; errors?: Record<string, string[]> };
+export type IngestionSourceResult = { id: string; fileName: string; mimeType: string; byteSize: number; digestSha256: string; scanResult: string; attachmentReferenceId: string };
+export type IngestionCitation = { label: string; pageId?: string | null; excerpt?: string | null; confidence?: number | null };
+export type IngestionWarning = { code: string; message: string; severity?: "low" | "medium" | "high" | null };
+export type IngestionDiff = { before?: string | null; after?: string | null; summary?: string | null };
+export type IngestionAttachment = { id: string; fileName: string; mimeType: string; byteSize: number };
+export type IngestionDestination = { pageId: string | null; parentPageId: string | null; title: string | null };
+export type IngestionMetadata = { documentType: string | null; documentStatus: string | null; projectId: string | null; risk: "low" | "medium" | "high" | null };
+export type IngestionReviewerHistory = { revisionNumber: number; status: IngestionProposalStatus; operation: string; actorId: string; occurredAt: string; comment?: string | null };
+export type IngestionProposalCandidate = { pageId: string | null; title: string | null; kind: string | null };
+export type IngestionProposalSummary = { id: string; correlationId: string; status: IngestionProposalStatus; revisionNumber: number; sourceCount: number; submitterId: string; createdAt: string; destination: IngestionDestination | null; metadata: IngestionMetadata; mutationKind: IngestionMutationKind | null };
+export type IngestionProposalDetail = IngestionProposalSummary & { manifest: string; analysis?: string | null; reviewerComment?: string | null; retryCount: number; maxPublishRetries: number; isRetryEligible: boolean; failedLifecycleStatus?: IngestionProposalStatus | null; failedProcessingStage?: string | null; failureErrorType?: string | null; failureMessage?: string | null; sources: IngestionSourceResult[]; revisions: IngestionReviewerHistory[]; etag: string; citations: IngestionCitation[]; warnings: IngestionWarning[]; duplicateCandidates: IngestionProposalCandidate[]; conflictCandidates: IngestionProposalCandidate[]; diff: IngestionDiff | null; attachments: IngestionSourceResult[]; expectedTargetETag: string | null; permissions: { canEdit: boolean; canDecide: boolean; canPublish: boolean }; publishedPageId?: string | null; publishedPageRevisionNumber?: number | null };
+export type PaginatedIngestionProposals = { items: IngestionProposalSummary[]; nextCursor: string | null; page: number; pageSize: number; total: number; correlationId: string };
+export type ProposalPatch = { manifest?: string; rationale?: string; analysis?: string };
+export type DecisionRequest = { comment?: string };
+export type PublishRequest = { decision: "approve" };
+/** The publish endpoint returns the updated dossier; citation is the returned page/revision plus correlation ID. */
+export type PublishResult = IngestionProposalDetail;
+export type RetryRequest = Record<string, never>;

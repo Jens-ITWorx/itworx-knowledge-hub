@@ -1,0 +1,5 @@
+{
+  "fixture": "synthetic-markdown-import",
+  "containsRealUserData": false,
+  "purpose": "LeafWiki migration discovery and import tests"
+}

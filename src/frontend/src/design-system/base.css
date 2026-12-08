@@ -1,0 +1,22 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--background); color: var(--text); font-family: var(--font-ui); font-size: 16px; font-synthesis: none; text-rendering: optimizeLegibility; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--background); color: var(--text); }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { color: inherit; }
+a { color: var(--accent); text-underline-offset: 0.2em; }
+a:hover { color: var(--accent-strong); }
+img, svg { display: block; }
+h1, h2, h3, p { margin-block-start: 0; }
+h1 { margin-block-end: var(--space-3); font-size: var(--text-display); line-height: 1.1; letter-spacing: -0.035em; }
+h2 { margin-block-end: var(--space-3); font-size: var(--text-heading-sm); line-height: 1.35; letter-spacing: -0.015em; }
+h3 { margin-block-end: var(--space-2); font-size: var(--text-body); line-height: 1.4; }
+p { color: var(--text-muted); line-height: 1.65; }
+code, kbd { font-family: var(--font-mono); }
+code { overflow-wrap: anywhere; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: var(--focus-ring); }
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--text); }
+.sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+.skip-link { position: fixed; z-index: 1000; top: var(--space-3); left: var(--space-3); transform: translateY(-160%); border-radius: var(--radius-md); background: var(--accent); color: var(--background); padding: var(--space-3) var(--space-4); font-weight: 700; transition: transform var(--motion-standard) var(--ease-product); }
+.skip-link:focus { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

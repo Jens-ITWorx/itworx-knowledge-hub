@@ -1,0 +1,96 @@
+:root {
+  --font-ui: Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", SFMono-Regular, Consolas, monospace;
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+  --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
+  /* --- Typographic scale (OUX-2) -----------------------------------------------------
+     One semantic scale replaces the ad-hoc `.62rem`-to-`.85rem` sizes that the audit
+     found in 62 places. Two rules hold everywhere:
+
+       * 12px (--text-caption) is the absolute floor for any text a user must read;
+       * 14px (--text-label) is the floor for any text a user must click, type into or
+         navigate by.
+
+     Density (compact vs comfortable) changes padding, row height and gaps -- never the
+     font size. That is the whole point: more rows per screen without smaller type. */
+  --text-caption: 0.75rem;      /* 12px - eyebrows, badges, kbd, supporting captions */
+  --text-meta: 0.8125rem;       /* 13px - metadata values, table cells, timestamps */
+  --text-label: 0.875rem;       /* 14px - buttons, inputs, navigation, tabs, menus */
+  --text-body: 0.9375rem;       /* 15px - body copy inside dense product surfaces */
+  --text-prose: 1rem;           /* 16px - long-form document reading */
+  --text-heading-xs: 1rem;
+  --text-heading-sm: 1.125rem;
+  --text-heading-md: 1.25rem;
+  --text-heading-lg: 1.5rem;
+  --text-display: clamp(1.75rem, 2.4vw, 2.25rem);
+  --text-display-lg: clamp(2rem, 4vw, 3.5rem);
+  --text-page-title: clamp(2rem, 3.5vw, 3.25rem);
+  --leading-tight: 1.2; --leading-snug: 1.4; --leading-normal: 1.55; --leading-prose: 1.7;
+  /* Eyebrow/uppercase tracking is now a single token so it can be toned down once. */
+  --tracking-eyebrow: 0.06em;
+  --radius-sm: 2px; --radius-md: 4px; --radius-lg: 8px; --radius-pill: 999px;
+  --motion-fast: 120ms; --motion-standard: 180ms; --motion-panel: 220ms;
+  --ease-product: cubic-bezier(0.2, 0, 0, 1);
+  --topbar-height: 64px; --navigation-width: 224px; --navigation-collapsed: 64px;
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent);
+  --shadow-raised: 0 12px 40px rgba(3, 10, 18, 0.12);
+}
+
+:root,
+:root[data-theme="light"] {
+  --background: #f7f9fc; --surface: #ffffff; --surface-low: #eef3f8; --surface-raised: #e5edf5;
+  --surface-highest: #d7e2ec; --surface-overlay: rgba(255, 255, 255, 0.96);
+  --text: #0b1c30; --text-muted: #526174; --text-faint: #5f6d7f; --border: #c4ced8;
+  --border-subtle: #dce4ec; --focus: #006b78; --accent: #006b78; --accent-strong: #00505b;
+  --accent-soft: #d9f2f5; --success: #1f7a37; --success-soft: #e0f4e4;
+  --warning: #8a5200; --warning-soft: #fff0d2; --danger: #b42318; --danger-soft: #fee8e6;
+  --viz-line: #6b8a91; --viz-accent: #007e8e; --viz-secondary: #6572d1;
+  --grid-line: rgba(11, 28, 48, 0.045);
+  --intake-border: color-mix(in srgb, var(--accent) 30%, var(--border-subtle));
+  --intake-surface: color-mix(in srgb, var(--accent-soft) 48%, var(--surface));
+}
+
+:root[data-theme="dark"] {
+  --background: #0b0e14; --surface: #10131a; --surface-low: #191c22; --surface-raised: #1d2026;
+  --surface-highest: #32353c; --surface-overlay: rgba(16, 19, 26, 0.96);
+  --text: #e8eaf2; --text-muted: #bac9cc; --text-faint: #87979b; --border: #3b494c;
+  --border-subtle: #272f32; --focus: #00daf3; --accent: #00c3dc; --accent-strong: #55e7f6;
+  --accent-soft: #0b3037; --success: #78dc77; --success-soft: #17351f;
+  --warning: #f6bd60; --warning-soft: #3d2d12; --danger: #ffb4ab; --danger-soft: #40201f;
+  --viz-line: #52777c; --viz-accent: #00daf3; --viz-secondary: #9da7ff;
+  --grid-line: rgba(225, 226, 235, 0.04);
+  --intake-border: color-mix(in srgb, var(--accent) 38%, var(--border-subtle));
+  --intake-surface: color-mix(in srgb, var(--accent-soft) 48%, var(--surface));
+  --shadow-raised: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-density="compact"] { --row-height: 36px; --control-height: 34px; --card-padding: 1rem; }
+:root[data-density="comfortable"] { --row-height: 44px; --control-height: 38px; --card-padding: 1.25rem; }
+
+/* --- First-generation aliases ---------------------------------------------------------
+   The knowledge-document, form, admin, search and pre-authentication screens (see
+   documents.css, forms.css, auth.css) were written against a first-generation palette
+   whose names still appear throughout their rules. Those names used to be a *second*
+   palette: `src/styles.css` declared its own light values and its own
+   `:root[data-theme="dark"]` block, maintained independently of the tokens above.
+
+   Two independently-maintained palettes is how a real defect arose: V1 deliberately kept
+   `--accent-strong` dark in both themes so white button text stayed legible, documented
+   that constraint in a comment — and was then silently overridden by this file, which
+   redefines `--accent-strong` as a pale cyan for the dark theme. The login button spent
+   that whole time at roughly 1.4:1.
+
+   These are now aliases, not values. There is one themed source of truth, and because a
+   custom property resolves against the element it is used on, they follow `data-theme`
+   automatically without needing a dark-mode block of their own. */
+:root {
+  --line: var(--border-subtle);
+  --muted: var(--text-muted);
+  --blue: var(--accent);
+  --blue-soft: var(--accent-soft);
+  --nav-active-text: var(--accent-strong);
+  --green: var(--success);
+  --green-soft: var(--success-soft);
+  --surface-muted: var(--background);
+  --shadow: var(--shadow-raised);
+}
