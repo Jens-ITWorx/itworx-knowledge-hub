@@ -18,15 +18,18 @@ using ItWorx.KnowledgeHub.Application.Jobs.UseCases;
 using ItWorx.KnowledgeHub.Application.Knowledge.UseCases;
 using ItWorx.KnowledgeHub.Application.Migration.UseCases;
 using ItWorx.KnowledgeHub.Application.Operations.UseCases;
+using ItWorx.KnowledgeHub.Application.PersonalKnowledge.UseCases;
 using ItWorx.KnowledgeHub.Application.Platform;
 using ItWorx.KnowledgeHub.Application.Platform.UseCases;
 using ItWorx.KnowledgeHub.Application.Projects.UseCases;
 using ItWorx.KnowledgeHub.Application.Runbooks.UseCases;
+using ItWorx.KnowledgeHub.Application.Sources;
 using ItWorx.KnowledgeHub.Application.UnifiedSearch;
 using ItWorx.KnowledgeHub.Contracts.SystemInfo;
 using ItWorx.KnowledgeHub.Domain.Automation;
 using ItWorx.KnowledgeHub.Domain.Identity;
 using ItWorx.KnowledgeHub.Infrastructure;
+using ItWorx.KnowledgeHub.Infrastructure.Identity;
 using ItWorx.KnowledgeHub.Infrastructure.Operations;
 using ItWorx.KnowledgeHub.Infrastructure.Persistence;
 using ItWorx.KnowledgeHub.Infrastructure.Platform;
@@ -84,6 +87,14 @@ builder.Services.AddSingleton(provider =>
     options.Validate();
     return options;
 });
+builder.Services.AddSingleton(provider =>
+{
+    var options = new BackupScheduleOptions();
+    provider.GetRequiredService<IConfiguration>().GetSection(BackupScheduleOptions.SectionName).Bind(options);
+    options.Validate();
+    return options;
+});
+builder.Services.AddScoped<BackupScheduler>();
 builder.Services.AddScoped<ItWorx.KnowledgeHub.Application.Sources.IDataSourceRepository, ItWorx.KnowledgeHub.Infrastructure.Sources.DataSourceRepository>();
 builder.Services.AddScoped<ItWorx.KnowledgeHub.Application.Sources.DataSourceUseCases>();
 builder.Services.AddOpenTelemetry()
@@ -143,7 +154,19 @@ var authenticationBuilder = builder.Services.AddAuthentication(options =>
 // ASP.NET Core Identity's SignInManager.SignOutAsync() unconditionally signs out of —
 // even though this product does not use external logins or two-factor authentication —
 // so that a security-stamp-triggered forced sign-out does not itself throw.
-authenticationBuilder.AddIdentityCookies(identityCookies => identityCookies.ApplicationCookie!.Configure(options =>
+authenticationBuilder.AddIdentityCookies(identityCookies =>
+{
+    // Holds only the provider identity between the OpenID Connect callback and the
+    // completion endpoint (ADR-043); never a session by itself.
+    identityCookies.ExternalCookie!.Configure(options =>
+    {
+        options.Cookie.Name = "ikh_ext";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+    });
+    identityCookies.ApplicationCookie!.Configure(options =>
 {
     options.Cookie.Name = "ikh_auth";
     options.Cookie.HttpOnly = true;
@@ -174,7 +197,15 @@ authenticationBuilder.AddIdentityCookies(identityCookies => identityCookies.Appl
     // — this wires it into the cookie pipeline so it actually runs, combined with
     // ValidationInterval = TimeSpan.Zero below for "every request" enforcement.
     options.Events.OnValidatePrincipal = SecurityStampValidator.ValidatePrincipalAsync;
-}));
+});
+});
+
+// Optional OpenID Connect sign-in, e.g. Authentik (ADR-043). Always registered; the
+// options are resolved lazily from configuration so the feature can stay off without
+// any provider being contacted.
+authenticationBuilder.AddOpenIdConnect(ExternalLoginSettings.OidcScheme, "OpenID Connect", _ => { });
+builder.Services.AddOptions<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>(ExternalLoginSettings.OidcScheme)
+    .Configure<ExternalLoginSettings>(ExternalLoginEndpoints.ConfigureOidc);
 
 // A second, additional scheme for scoped service-account bearer tokens
 // (docs/09-api-contract.md "Service account") — registered alongside, never instead
@@ -242,6 +273,8 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy(RateLimitPolicies.Login, context =>
         CreateRemoteIpPartition(context, permitLimit: 10));
+    options.AddPolicy(RateLimitPolicies.ExternalLogin, context =>
+        CreateRemoteIpPartition(context, permitLimit: 30));
     options.AddPolicy(RateLimitPolicies.Setup, context =>
         CreateRemoteIpPartition(context, permitLimit: 5));
     options.AddPolicy(RateLimitPolicies.Recovery, context =>
@@ -252,12 +285,21 @@ builder.Services.AddRateLimiter(options =>
         CreateRemoteIpPartition(context, permitLimit: 60));
     options.AddPolicy(RateLimitPolicies.JobCreation, context =>
         CreateRemoteIpPartition(context, permitLimit: 10));
+    // Personal navigation writes happen on ordinary page views; bound them without
+    // getting in the way of fast reading.
+    options.AddPolicy(RateLimitPolicies.Curation, context =>
+        CreateRemoteIpPartition(context, permitLimit: 60));
+    options.AddPolicy(RateLimitPolicies.PersonalNavigation, context =>
+        CreateRemoteIpPartition(context, permitLimit: 240));
 });
 
 // --- Use cases (composition root) -------------------------------------------------------
 builder.Services.AddScoped<CompleteFirstRunSetupUseCase>();
 builder.Services.AddScoped<LoginUseCase>();
 builder.Services.AddScoped<LogoutUseCase>();
+builder.Services.AddScoped<CompleteExternalSignInUseCase>();
+builder.Services.AddScoped<LinkExternalLoginUseCase>();
+builder.Services.AddScoped<UnlinkExternalLoginUseCase>();
 builder.Services.AddScoped<GetSessionUseCase>();
 builder.Services.AddScoped<IssueRecoveryTokenUseCase>();
 builder.Services.AddScoped<RedeemRecoveryTokenUseCase>();
@@ -274,6 +316,7 @@ builder.Services.AddScoped<CleanupExpiredPageCreationSessionsUseCase>();
 builder.Services.AddHostedService<ItWorx.KnowledgeHub.Api.BackgroundServices.StagingSessionCleanupBackgroundService>();
 builder.Services.AddHostedService<ItWorx.KnowledgeHub.Api.BackgroundServices.OperationalTelemetryBackgroundService>();
 builder.Services.AddHostedService<ItWorx.KnowledgeHub.Api.BackgroundServices.JobWorker>();
+builder.Services.AddHostedService<ItWorx.KnowledgeHub.Api.BackgroundServices.BackupScheduleWorker>();
 builder.Services.AddScoped<GetPageUseCase>();
 builder.Services.AddScoped<GetPageChildrenUseCase>();
 builder.Services.AddScoped<UpdatePageUseCase>();
@@ -283,6 +326,23 @@ builder.Services.AddScoped<RestorePageUseCase>();
 builder.Services.AddScoped<SaveDraftUseCase>();
 builder.Services.AddScoped<GetDraftUseCase>();
 builder.Services.AddScoped<DiscardDraftUseCase>();
+builder.Services.AddScoped<ReviewPageUseCase>();
+builder.Services.AddScoped<PreviewTagOperationUseCase>();
+builder.Services.AddScoped<ApplyTagOperationUseCase>();
+builder.Services.AddScoped<UndoTagOperationUseCase>();
+builder.Services.AddScoped<PreviewBranchOperationUseCase>();
+builder.Services.AddScoped<ApplyBranchOperationUseCase>();
+builder.Services.AddScoped<UndoBranchOperationUseCase>();
+builder.Services.AddSingleton(services => services.GetRequiredService<IConfiguration>().GetSection(GitDocumentSyncOptions.SectionName).Get<GitDocumentSyncOptions>() ?? new GitDocumentSyncOptions());
+builder.Services.AddScoped<ItWorx.KnowledgeHub.Application.Sources.UseCases.SyncGitDocumentSourceUseCase>();
+builder.Services.AddScoped<ItWorx.KnowledgeHub.Application.Sources.UseCases.GitDocumentSourceAdministration>();
+builder.Services.AddScoped<ItWorx.KnowledgeHub.Application.Sources.UseCases.GitDocumentSyncScheduler>();
+builder.Services.AddHostedService<ItWorx.KnowledgeHub.Api.BackgroundServices.GitDocumentSyncWorker>();
+builder.Services.AddScoped<GetFavoritesUseCase>();
+builder.Services.AddScoped<AddFavoriteUseCase>();
+builder.Services.AddScoped<RemoveFavoriteUseCase>();
+builder.Services.AddScoped<RecordPageVisitUseCase>();
+builder.Services.AddScoped<GetRecentPagesUseCase>();
 builder.Services.AddScoped<GetPageRevisionsUseCase>();
 builder.Services.AddScoped<GetPageRevisionUseCase>();
 builder.Services.AddScoped<RestorePageRevisionUseCase>();
@@ -485,10 +545,12 @@ if (app.Environment.IsEnvironment("Test") || app.Environment.IsEnvironment("Inte
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<RequestTimingMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseMiddleware<PrecompressedAssetMiddleware>();
+app.UseStaticFiles(StaticAssetDelivery.FileOptions());
 
 app.UseRateLimiter();
 
@@ -612,6 +674,10 @@ app.MapGet(
 
 app.MapSetupEndpoints();
 app.MapAuthEndpoints();
+app.MapExternalLoginEndpoints();
+app.MapKnowledgeCurationEndpoints();
+app.MapBranchOperationEndpoints();
+app.MapGitDocumentSourcesEndpoints();
 app.MapAdminEndpoints();
 app.MapPagesEndpoints();
 app.MapDraftsEndpoints();
@@ -631,12 +697,23 @@ app.MapBackupsEndpoints();
 app.MapAdminAuditEndpoints();
 app.MapDataSourcesEndpoints();
 app.MapPlatformEndpoints();
+app.MapPersonalKnowledgeEndpoints();
 app.MapJobsEndpoints();
 app.MapInfrastructureEndpoints();
 app.MapActivityEndpoints();
 app.MapWorkspaceEndpoints();
 
-app.MapFallbackToFile("index.html");
+// Unknown API paths answer as an API (RFC 7807 404), never with the SPA page: an API
+// client must not mistake a typo or a removed route for a 200 success. Fallbacks run
+// only when no other endpoint matches, so every mapped route keeps its own answer.
+app.MapFallback("/api", ApiNotFound);
+app.MapFallback("/api/{**path}", ApiNotFound);
+// The SPA fallback uses {*path:nonfile}, so a missing hashed asset (an old page asking
+// for a file a newer release replaced) stays a plain 404 rather than the SPA page.
+app.MapFallbackToFile("index.html", StaticAssetDelivery.FallbackOptions());
+
+static IResult ApiNotFound() =>
+    TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, type: ItWorx.KnowledgeHub.Contracts.Errors.ProblemTypes.NotFound, title: "Deze API-route bestaat niet.");
 
 app.Run();
 

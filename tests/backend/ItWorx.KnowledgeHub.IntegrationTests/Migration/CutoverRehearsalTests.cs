@@ -33,7 +33,7 @@ public sealed class CutoverRehearsalTests(PostgresContainerFixture postgres) : O
     {
         var report = new StringBuilder();
         report.AppendLine(CultureInfo.InvariantCulture, $"M9 synthetic cutover rehearsal report — {DateTimeOffset.UtcNow:O}");
-        report.AppendLine("Synthetic fixture only — no real LeafWiki source was read (CLAUDE.md §2/§9).");
+        report.AppendLine("Synthetic fixture only — no real LeafWiki source was read.");
         report.AppendLine();
 
         var source = Path.Combine(Factory.ImportsDirectory, "cutover-rehearsal");

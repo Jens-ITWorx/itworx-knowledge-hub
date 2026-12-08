@@ -51,7 +51,8 @@ public static class UnifiedSearchEndpoints
         var result = await useCase.ExecuteAsync(workspaceId.Value, q, tag, searchKind, cursor, limit ?? 25, cancellationToken);
         IReadOnlyList<UnifiedSearchResultItem> items = result.Items
             .Select(hit => new UnifiedSearchResultItem(
-                ToPublicKind(hit.Kind), hit.Id, hit.Title, hit.Summary, hit.Snippet, hit.UpdatedAt, hit.Href))
+                ToPublicKind(hit.Kind), hit.Id, hit.Title, hit.Summary, hit.Snippet, hit.UpdatedAt, hit.Href,
+                hit.Path, hit.PathTruncated))
             .ToArray();
         var counts = new UnifiedSearchCounts(
             result.Counts.Knowledge, result.Counts.Projects, result.Counts.Services,

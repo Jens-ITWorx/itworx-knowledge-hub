@@ -36,6 +36,35 @@ ook niet als dat aantal wordt overschreden. Back-ups blijven op dezelfde schijf/
 als de applicatie staan — kopieer ze periodiek naar een onafhankelijke opslaglocatie;
 een back-up op dezelfde schijf alleen is geen rampenherstel.
 
+### Automatisch inplannen (interne planning)
+
+De hub kan zelf back-ups inplannen. Dat staat standaard **uit**. Inschakelen gaat via
+de configuratie van de app-container:
+
+| Instelling | Betekenis |
+|---|---|
+| `KnowledgeHub__BackupSchedule__Enabled` | `true` om de planning aan te zetten |
+| `KnowledgeHub__BackupSchedule__IntervalHours` | Uren tussen back-ups, 1–168 (standaard 24) |
+| `KnowledgeHub__BackupSchedule__ActorUserId` | Gebruikers-ID van een **actieve beheerder**; geplande back-ups staan op diens naam in het auditlogboek (als systeemactie) |
+
+Zo werkt het:
+
+- Per interval (bijvoorbeeld elke dag vanaf 00:00 UTC) komt er precies één
+  back-uptaak in de bestaande takenwachtrij. Herstarten, herhaald controleren of
+  meerdere instanties maken geen tweede taak voor hetzelfde interval.
+- Een mislukte taak wordt maximaal drie keer opnieuw geprobeerd en staat daarna op
+  **Mislukt** onder Beheer → Taken.
+- Is het ingestelde account geen actieve beheerder meer, of staan de achtergrondtaken
+  uit, dan stopt de planning. Beheer → Back-ups toont dan waarom.
+- Beheer → Back-ups toont alleen een "volgende geplande run" als de planning echt kan
+  draaien. Is een nieuwere poging mislukt na de laatste geslaagde back-up, dan staat
+  de status op **Laatste poging mislukt**: een oudere groene back-up verbergt dat niet.
+- Het statusscherm leest alleen; het plant zelf niets in.
+
+Wil je de planning terugdraaien, zet `Enabled` dan op `false` en herstart de app.
+Taken die al in de wachtrij staan, kun je onder Taken annuleren. Bestaande back-ups
+blijven staan.
+
 ## Een back-up herstellen
 
 Herstel is bewust **nooit** bereikbaar via de draaiende applicatie zelf — een draaiende

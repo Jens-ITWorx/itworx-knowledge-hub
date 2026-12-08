@@ -64,6 +64,28 @@ No email provider is required.
 For the final administrator, provide a documented container operator command that creates
 a recovery token without database surgery.
 
+## External sign-in (OpenID Connect, optional)
+
+Implemented in M11 (ADR-043); off by default.
+
+- Uses the authorization code flow with PKCE. The ID token's signature, issuer,
+  audience, lifetime, nonce and state are all validated. Tokens are not stored and no
+  userinfo call is made.
+- No provisioning. A provider subject signs in only the local account that linked it
+  while signed in. One subject maps to at most one account, and each account has at
+  most one subject per provider. Links are never matched by e-mail address.
+- Disabled accounts, lockout and security stamps apply exactly as for password sign-in.
+  Password sign-in and operator recovery remain the fallback.
+- Linking is a CSRF-protected intent call followed by a top-level navigation that
+  requires the intent cookie: five minutes, data-protected, HttpOnly, bound to the user.
+  A round trip started for linking can never sign anybody in.
+- Unlinking rotates the security stamp: other sessions end and the current one is
+  re-issued.
+- `returnUrl` only accepts same-site paths; anything else becomes `/`.
+- The external routes use their own rate-limit policy (30 per minute per client
+  address). The audit trail records sign-in, link and unlink events without the
+  provider subject, tokens or the client secret.
+
 ## Browser sessions
 
 - Secure cookie in HTTPS production.

@@ -188,3 +188,25 @@
 .mobile-review-title { display: none; }
 @media (max-width: 760px) { .mobile-review-title { display: block; } }
 @media (max-width: 760px) { .ingestion-review-page:has([data-mobile-step="sources"][data-mobile-active="true"]) .mobile-review-title { display: none; } }
+.move-target-picker { display: grid; gap: var(--space-2); }
+.move-target-selected { margin: 0; }
+.move-target-search { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.move-target-list { min-width: 0; margin: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-3); }
+.move-target-list legend { padding: 0 var(--space-1); font-weight: 600; }
+.move-target-list ul { display: grid; gap: var(--space-1); max-height: min(50vh, 420px); overflow: auto; margin: 0; padding: 0; list-style: none; }
+.move-target-trail ol { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0 0 var(--space-2); padding: 0; list-style: none; }
+.move-target-trail li + li::before { content: "/"; margin-right: var(--space-1); color: var(--text-faint); }
+.move-target-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.move-target-option { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-2); min-height: 44px; min-width: 0; cursor: pointer; }
+.move-target-option span { overflow-wrap: anywhere; }
+.move-target-option small { margin-left: auto; color: var(--text-faint); font-size: var(--text-caption); white-space: nowrap; }
+
+/* Branch operation dialog (ADR-047). */
+fieldset.form-grid { min-width: 0; margin: 0; border: 0; padding: 0; }
+fieldset.form-grid legend { grid-column: 1 / -1; margin-bottom: var(--space-1); padding: 0; color: var(--text); font-weight: 650; }
+.form-grid label.radio-option { display: flex; align-items: center; gap: var(--space-2); color: var(--text); font-weight: 500; }
+.form-grid label.radio-option input[type="radio"] { width: auto; margin: 0; }
+.editorial-dialog .system-result { margin-top: var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-3); }
+.editorial-dialog .system-result.success { border-color: color-mix(in srgb, var(--success) 35%, var(--border)); background: var(--success-soft); }
+.editorial-dialog .system-result ul { margin: var(--space-1) 0 0; padding-left: 1.2rem; }
+.form-grid .field-hint.full { grid-column: 1 / -1; margin: calc(var(--space-2) * -1) 0 0; }

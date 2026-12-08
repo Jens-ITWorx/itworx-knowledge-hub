@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetCsrfCache } from "../api/client";
@@ -163,12 +163,17 @@ describe("AdminPage", () => {
     await userEvent.upload(input, file);
     await userEvent.click(screen.getByRole("button", { name: "Pakket controleren en importeren" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("1 nieuwe services, 1 profielen en 1 bevestigingen");
+    // The inventory panel can still show its own loading status at this moment, so
+    // select the result message itself rather than "the" status region.
+    expect(await screen.findByText(/1 nieuwe services, 1 profielen en 1 bevestigingen/)).toHaveAttribute("role", "status");
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/v1/infrastructure/inventory/curated-package",
       expect.objectContaining({ method: "POST" }),
     );
-    expect(fetchMock.mock.calls.filter(([input]) => String(input).includes("/infrastructure/services?")).length).toBe(2);
+    // The inventory panel reloads after a successful import; that request starts in a
+    // later render than the success message, so wait for it instead of sampling once.
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([input]) => String(input).includes("/infrastructure/services?")).length).toBe(2));
   });
 
   // V2-M7: closes the recovery-token admin UI gap (CURRENT_STATE.md "What is not yet
@@ -219,9 +224,9 @@ describe("AdminPage", () => {
     render(<AdminPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Prullenbak legen" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Geen pagina's kwamen in aanmerking voor definitieve verwijdering",
-    );
+    // Two status regions can be present at once (the inventory panel may still be
+    // loading); select the purge result itself instead of "the" status region.
+    expect(await screen.findByText(/Geen pagina's kwamen in aanmerking voor definitieve verwijdering/)).toHaveAttribute("role", "status");
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/admin/trash/purge", expect.objectContaining({ method: "POST" }));
   });
 });

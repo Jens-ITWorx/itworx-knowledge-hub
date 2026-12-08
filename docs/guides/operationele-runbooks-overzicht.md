@@ -72,4 +72,4 @@ opslagpad rapporteert (`DatabaseHealthCheck`/`StorageHealthCheck`, M7):
   vóórdat een major-upgrade daadwerkelijk wordt gepland.
 - **De echte LeafWiki-overstap** vereist de echte LeafWiki-momentopname en productie-
   Unraid-omgeving van de gebruiker — een expliciete externe blokkade
-  (`CLAUDE.md` §3), uitgevoerd in M9 zodra beschikbaar.
+  die wordt uitgevoerd zodra de bron en doelomgeving beschikbaar zijn.

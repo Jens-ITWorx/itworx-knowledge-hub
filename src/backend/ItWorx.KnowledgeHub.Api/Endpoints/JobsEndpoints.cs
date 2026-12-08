@@ -251,7 +251,7 @@ public static class JobsEndpoints
 
         return new BackgroundJobResponse(
             job.Id, job.WorkspaceId, job.ActorId,
-            job.Type switch { BackgroundJobType.CourseTagging => "course-tagging", BackgroundJobType.Backup => "backup", _ => "unknown" },
+            job.Type switch { BackgroundJobType.CourseTagging => "course-tagging", BackgroundJobType.Backup => "backup", BackgroundJobType.GitDocumentSync => "gitea-sync", _ => "unknown" },
             ToStatus(job.Status), job.CreatedAt, job.StartedAt, job.CompletedAt,
             job.CancelRequestedAt, job.CancelRequestedAt is not null,
             job.Progress, job.Total, job.Processed, job.Succeeded, job.Skipped, job.Failed,

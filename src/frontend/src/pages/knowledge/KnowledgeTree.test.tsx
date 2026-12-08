@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetCsrfCache } from "../../api/client";
@@ -62,6 +62,30 @@ function stubTreeFetch() {
 }
 
 describe("KnowledgeTree", () => {
+  it("refreshes opened branches after a move without collapsing them", async () => {
+    let moved = false;
+    const item = (id: string, title: string, parentPageId: string | null, hasChildren = false) => ({
+      id, title, parentPageId, hasChildren, slug: id, documentType: "WikiPage", documentStatus: "Active", updatedAt: "2026-01-01T00:00:00Z"
+    });
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      if (url.includes("/roots")) return jsonResponse({ items: [item("a", "Tak A", null, true), item("b", "Tak B", null, true)], nextCursor: null });
+      const parent = url.includes("/a/children") ? "a" : "b";
+      return jsonResponse({ items: parent === (moved ? "b" : "a") ? [item("child", moved ? "Verplaatst kind" : "Oud kind", parent)] : [], nextCursor: null });
+    }));
+    const props = { selectedPageId: null, onSelect: vi.fn() };
+    const { rerender } = render(<KnowledgeTree {...props} refreshToken={0} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Tak A uitklappen" }));
+    await user.click(screen.getByRole("button", { name: "Tak B uitklappen" }));
+    await screen.findByRole("button", { name: "Oud kind" });
+    moved = true;
+    rerender(<KnowledgeTree {...props} refreshToken={1} />);
+    await screen.findByRole("button", { name: "Verplaatst kind" });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Oud kind" })).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Tak A inklappen" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Tak B inklappen" })).toHaveAttribute("aria-expanded", "true");
+  });
+
   afterEach(() => {
     resetCsrfCache();
     vi.unstubAllGlobals();

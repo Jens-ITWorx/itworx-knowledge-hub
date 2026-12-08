@@ -11,8 +11,10 @@ using ItWorx.KnowledgeHub.Application.Knowledge;
 using ItWorx.KnowledgeHub.Application.Knowledge.UseCases;
 using ItWorx.KnowledgeHub.Application.Migration;
 using ItWorx.KnowledgeHub.Application.Operations;
+using ItWorx.KnowledgeHub.Application.PersonalKnowledge;
 using ItWorx.KnowledgeHub.Application.Projects;
 using ItWorx.KnowledgeHub.Application.Runbooks;
+using ItWorx.KnowledgeHub.Application.Sources;
 using ItWorx.KnowledgeHub.Application.UnifiedSearch;
 using ItWorx.KnowledgeHub.Infrastructure.Attachments;
 using ItWorx.KnowledgeHub.Infrastructure.Audit;
@@ -26,8 +28,10 @@ using ItWorx.KnowledgeHub.Infrastructure.Knowledge;
 using ItWorx.KnowledgeHub.Infrastructure.LeafWiki;
 using ItWorx.KnowledgeHub.Infrastructure.Operations;
 using ItWorx.KnowledgeHub.Infrastructure.Persistence;
+using ItWorx.KnowledgeHub.Infrastructure.PersonalKnowledge;
 using ItWorx.KnowledgeHub.Infrastructure.Projects;
 using ItWorx.KnowledgeHub.Infrastructure.Runbooks;
+using ItWorx.KnowledgeHub.Infrastructure.Sources;
 using ItWorx.KnowledgeHub.Infrastructure.UnifiedSearch;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -109,12 +113,23 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IWorkspaceRepository, WorkspaceRepository>();
         services.AddScoped<IWorkspaceMembershipRepository, WorkspaceMembershipRepository>();
         services.AddScoped<IUserAccountManager, UserAccountManager>();
+        services.AddSingleton<ExternalLoginSettings>();
+        services.AddScoped<IExternalLoginManager, ExternalLoginManager>();
         services.AddScoped<IRecoveryTokenService, RecoveryTokenService>();
         services.AddScoped<IAuditEventRecorder, AuditEventRecorder>();
         services.AddScoped<IAuditEventReader, AuditEventReader>();
         services.AddScoped<IActivityEventReader, AuditEventReader>();
 
         services.AddScoped<IPageRepository, PageRepository>();
+        services.AddScoped<ITagCurationRepository, TagCurationRepository>();
+        services.AddScoped<IBranchOperationRepository, BranchOperationRepository>();
+        services.AddScoped<IGitDocumentSourceRepository, GitDocumentSourceRepository>();
+        services.AddSingleton<GiteaSettings>();
+        services.AddScoped<IGitRepositoryReader, GiteaRepositoryReader>();
+        // Never follow redirects: the token must only ever reach the configured host.
+        services.AddHttpClient(GiteaRepositoryReader.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<IPageReviewQueueReader, PageReviewQueueReader>();
         services.AddScoped<IIngestionProposalRepository, IngestionProposalRepository>();
         services.AddScoped<IIngestionSourceRetentionRepository, IngestionProposalRepository>();
         services.AddScoped<IPageCreationSessionRepository, PageCreationSessionRepository>();
@@ -146,6 +161,7 @@ public static class InfrastructureServiceCollectionExtensions
             };
         });
         services.AddScoped<IDraftRepository, DraftRepository>();
+        services.AddScoped<IPersonalKnowledgeRepository, PersonalKnowledgeRepository>();
         services.AddScoped<ISearchRepository, SearchRepository>();
         services.AddScoped<IUnifiedSearchRepository, UnifiedSearchRepository>();
         services.AddSingleton<IMarkdownRenderer, MarkdownRenderer>();

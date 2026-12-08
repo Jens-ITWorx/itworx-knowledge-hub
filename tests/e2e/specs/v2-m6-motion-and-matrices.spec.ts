@@ -6,16 +6,8 @@ import { expectAuthenticatedShell } from "./support/v2";
 /**
  * V2-M6: visualizations, motion, matrices and dashboard.
  *
- * `ServerMap`/`ServiceTopology`/`ProjectSignature` and `DataTable` were already
- * implemented from the prior Codex session (see docs/v2/V2_ROADMAP.md's V2-M6
- * entry). This spec adds the missing real proofs for this milestone's specific
- * acceptance criteria: reduced-motion renders a *genuine final state* (not just
- * "axe is clean", which src/visualizations/*.test.tsx and the pre-existing
- * v2-routing-and-fidelity.spec.ts reduced-motion test already cover at the
- * component/axe level), a real matrix route has no page-level horizontal overflow,
- * and dashboard widget order/visibility actually round-trips through Settings → a
- * real reload of the dashboard route (not just localStorage keys, already proven at
- * the unit level in PreferencesContext.test.tsx).
+ * Checks that diagrams render their final state with reduced motion, matrix routes
+ * fit the viewport, and dashboard widget preferences survive a page reload.
  */
 
 test.use({ storageState: authenticatedStatePath });

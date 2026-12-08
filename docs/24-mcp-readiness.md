@@ -7,7 +7,7 @@ This repository does **not** implement an MCP server.
 The integration boundary is:
 
 ```text
-Codex / Claude / another MCP client
+MCP client
         ↓ MCP transport
 Separate ItWorx Knowledge MCP service
         ↓ HTTPS + scoped bearer token

@@ -17,15 +17,14 @@ public sealed class KnowledgeHubApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Test");
     }
 
-    private static DirectoryInfo FindRepositoryRoot()
+    internal static DirectoryInfo FindRepositoryRoot()
     {
         DirectoryInfo? current = new(AppContext.BaseDirectory);
 
         while (current is not null)
         {
             if (File.Exists(Path.Combine(current.FullName, "global.json"))
-                && (File.Exists(Path.Combine(current.FullName, "CLAUDE.md"))
-                    || File.Exists(Path.Combine(current.FullName, "PUBLIC_SOURCE_EXPORT.md"))))
+                && File.Exists(Path.Combine(current.FullName, "ItWorx.KnowledgeHub.slnx")))
             {
                 return current;
             }

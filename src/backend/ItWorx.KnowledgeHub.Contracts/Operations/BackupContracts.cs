@@ -2,7 +2,7 @@ namespace ItWorx.KnowledgeHub.Contracts.Operations;
 
 /// <summary>Never includes a filesystem path, connection string or any other private
 /// detail — only what an administrator needs to judge backup health
-/// (CLAUDE.md API rules: "Do not leak private filesystem paths in responses").</summary>
+/// when returned in an API response.</summary>
 public sealed record BackupSummaryResponse(
     string BackupId,
     DateTimeOffset CreatedAt,
@@ -39,4 +39,8 @@ public sealed record BackupStatusResponse(
     int DailyRetentionExpectation,
     int WeeklyRetentionExpectation,
     int MonthlyRetentionExpectation,
-    int RestoreVerificationMaxAgeDays);
+    int RestoreVerificationMaxAgeDays,
+    string SchedulerState = "Disabled",
+    string? SchedulerMessage = null,
+    string? CurrentIntervalJobStatus = null,
+    DateTimeOffset? LastFailedBackupAt = null);

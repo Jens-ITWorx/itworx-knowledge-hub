@@ -23,6 +23,8 @@ function mockSessionFetch(session: SessionResponse) {
         };
       } else if (input.includes("/api/v1/infrastructure/services")) {
         body = { items: [], nextCursor: null };
+      } else if (input.includes("/api/v1/auth/external/providers")) {
+        body = { providers: [] };
       }
 
       return Promise.resolve({

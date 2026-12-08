@@ -51,6 +51,24 @@ public sealed class InfrastructureSynchronizationTests(PostgresContainerFixture 
     }
 
     [Fact]
+    public async Task A_capture_slightly_ahead_of_the_server_clock_is_accepted_but_a_wrong_clock_is_not()
+    {
+        using var client = await AuthenticatedClientAsync();
+
+        // A collector on another host or VM a few seconds ahead (seen in practice: a few
+        // hundred milliseconds) must not be rejected as "future".
+        using var skewed = await SetupHelper.PostWithCsrfAsync(client,
+            "/api/v1/infrastructure/inventory/snapshots",
+            Snapshot("clock-skew-small", true, "running") with { CapturedAt = DateTimeOffset.UtcNow.AddSeconds(30) });
+        Assert.True(skewed.StatusCode == HttpStatusCode.OK, await skewed.Content.ReadAsStringAsync());
+
+        using var wrongClock = await SetupHelper.PostWithCsrfAsync(client,
+            "/api/v1/infrastructure/inventory/snapshots",
+            Snapshot("clock-skew-large", true, "running") with { CapturedAt = DateTimeOffset.UtcNow.AddMinutes(10) });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, wrongClock.StatusCode);
+    }
+
+    [Fact]
     public async Task Disabling_inventory_source_prevents_further_ingestion()
     {
         using var client = await AuthenticatedClientAsync();
@@ -379,9 +397,8 @@ public sealed class InfrastructureSynchronizationTests(PostgresContainerFixture 
     // profiles and manual overrides ... safely editable" implies the write paths must
     // actually be gated, not just modeled). RequireContentAccess(role, scope) is
     // already exercised generically elsewhere (M6's ServiceAccountTests,
-    // RoleAuthorizationTests), but per CLAUDE.md's testing standard ("add integration
-    // tests for every persistence or authorization boundary") and the V2-M4 test gate
-    // explicitly naming infrastructure:read/write, each protected route group here
+    // RoleAuthorizationTests). To verify the infrastructure:read/write persistence
+    // and authorization boundaries, each protected route group here
     // gets its own boundary proof rather than relying solely on the shared mechanism
     // being correct in general.
 

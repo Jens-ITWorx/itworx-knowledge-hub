@@ -3,10 +3,13 @@ using System.Security.Claims;
 using ItWorx.KnowledgeHub.Api.Authorization;
 using ItWorx.KnowledgeHub.Api.Security;
 using ItWorx.KnowledgeHub.Application.Audit;
+using ItWorx.KnowledgeHub.Application.Identity;
+using ItWorx.KnowledgeHub.Application.Jobs;
 using ItWorx.KnowledgeHub.Application.Operations;
 using ItWorx.KnowledgeHub.Application.Operations.UseCases;
 using ItWorx.KnowledgeHub.Application.Platform;
 using ItWorx.KnowledgeHub.Contracts.Operations;
+using ItWorx.KnowledgeHub.Domain.Jobs;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace ItWorx.KnowledgeHub.Api.Endpoints;
@@ -62,9 +65,13 @@ public static class BackupsEndpoints
             evidence?.Protected ?? false, (evidence?.ProtectionVersion ?? 0).ToString(CultureInfo.InvariantCulture),
             evidence?.IntegrityVerifiedAt, evidence?.RestoreVerifiedAt, evidence?.LastRestoreSucceeded);
 
+    /// <summary>Read-only status. It never queues a job; it reports what the internal
+    /// planner can actually do, and a failed backup newer than the last successful one
+    /// is shown as failing instead of hiding behind older green evidence.</summary>
     private static async Task<Ok<BackupStatusResponse>> StatusAsync(
         ListBackupsUseCase backups, IBackupEvidenceStore evidence, IPlatformSettingsReader settings,
-        IConfiguration configuration, TimeProvider clock, CancellationToken cancellationToken)
+        IConfiguration configuration, TimeProvider clock, BackupScheduler scheduler, IBackgroundJobRepository jobs,
+        IWorkspaceRepository workspaces, CancellationToken cancellationToken)
     {
         var policy = (await settings.GetEffectiveAsync(cancellationToken)).Values.BackupPolicyExpectation;
         var items = await backups.ExecuteAsync(cancellationToken);
@@ -80,16 +87,37 @@ public static class BackupsEndpoints
         var integrity = receipts.Select(r => r.IntegrityVerifiedAt).Max();
         var restore = receipts.Select(r => r.RestoreVerifiedAt).Max();
         var now = clock.GetUtcNow();
-        var state = last is null || latestReceipt?.IntegrityVerifiedAt is null ? "Unknown"
-            : now - last > TimeSpan.FromHours(policy.ExpectedIntervalHours) ? "Stale" : "Current";
+        var schedule = await scheduler.EvaluateAsync(now, cancellationToken);
+        var slotJob = await BackupScheduler.FindCurrentSlotJobAsync(schedule, jobs, cancellationToken);
+        var active = schedule.State == BackupScheduleState.Active;
+        DateTimeOffset? nextScheduledRun = !active ? null
+            : slotJob is null ? schedule.CurrentSlotStart : schedule.CurrentSlotStart!.Value.AddHours(schedule.IntervalHours);
+
+        var workspaceId = await workspaces.GetDefaultWorkspaceIdAsync(cancellationToken);
+        DateTimeOffset? lastFailed = null;
+        if (workspaceId is not null)
+        {
+            lastFailed = (await jobs.ListAsync(workspaceId.Value, 100, cancellationToken))
+                .Where(job => job.Type == BackgroundJobType.Backup && job.Status == BackgroundJobStatus.Failed)
+                .Select(job => job.CompletedAt ?? job.CreatedAt)
+                .DefaultIfEmpty()
+                .Max();
+            if (lastFailed == default(DateTimeOffset)) lastFailed = null;
+        }
+
+        var state = lastFailed is not null && (last is null || lastFailed > last) ? "Failing"
+            : last is null || latestReceipt?.IntegrityVerifiedAt is null ? "Unknown"
+            : now - last > TimeSpan.FromHours(active ? schedule.IntervalHours : policy.ExpectedIntervalHours) ? "Stale" : "Current";
         var restoreState = restore is null ? "Unknown"
             : now - restore > TimeSpan.FromDays(policy.RestoreVerificationMaxAgeDays) ? "Stale" : "Verified";
-        return TypedResults.Ok(new BackupStatusResponse(state, "External", policy.ScheduleDescription, null,
-            last?.AddHours(policy.ExpectedIntervalHours), last, integrity, restore, restoreState,
+        return TypedResults.Ok(new BackupStatusResponse(state, active ? "Application" : "External",
+            active ? schedule.Message : policy.ScheduleDescription, nextScheduledRun,
+            last?.AddHours(active ? schedule.IntervalHours : policy.ExpectedIntervalHours), last, integrity, restore, restoreState,
             items.Sum(b => b.TotalSizeBytes), receipts.Count(r => r.Protected), policy.ExpectedIntervalHours,
             configuration.GetValue<int?>("KnowledgeHub:Backup:RetainedCount") ?? 14,
             policy.DailyRetentionCount, policy.WeeklyRetentionCount, policy.MonthlyRetentionCount,
-            policy.RestoreVerificationMaxAgeDays));
+            policy.RestoreVerificationMaxAgeDays, schedule.State.ToString(), schedule.Message,
+            slotJob?.Status.ToString(), lastFailed));
     }
 
     private static async Task<IResult> ProtectAsync(

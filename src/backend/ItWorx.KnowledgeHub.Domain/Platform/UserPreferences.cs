@@ -11,7 +11,13 @@ public sealed record UserPreferencesValues(
     string DefaultLandingPage,
     string CatalogView,
     int ContextPanelWidth,
-    int NavigationWidth);
+    int NavigationWidth,
+    int KnowledgeTreeWidth)
+{
+    /// <summary>Marks a knowledge-tree width the client did not send (older clients),
+    /// so the stored value is kept instead of being reset.</summary>
+    public const int UnspecifiedWidth = 0;
+}
 
 /// <summary>Workspace-scoped presentation preferences for one interactive user.</summary>
 public sealed class UserPreferences
@@ -53,6 +59,9 @@ public sealed class UserPreferences
 
     public int NavigationWidth { get; private set; } = 224;
 
+    /// <summary>Desktop width of the knowledge document tree in pixels (M10 L06).</summary>
+    public int KnowledgeTreeWidth { get; private set; } = 340;
+
     /// <summary>Monotonic strong ETag for this preference row.</summary>
     public int Version { get; private set; }
 
@@ -80,7 +89,8 @@ public sealed class UserPreferences
         DefaultLandingPage,
         CatalogView,
         ContextPanelWidth,
-        NavigationWidth);
+        NavigationWidth,
+        KnowledgeTreeWidth);
 
     public void Replace(UserPreferencesValues values, DateTimeOffset now)
     {
@@ -103,5 +113,6 @@ public sealed class UserPreferences
         CatalogView = values.CatalogView;
         ContextPanelWidth = values.ContextPanelWidth;
         NavigationWidth = values.NavigationWidth;
+        KnowledgeTreeWidth = values.KnowledgeTreeWidth;
     }
 }

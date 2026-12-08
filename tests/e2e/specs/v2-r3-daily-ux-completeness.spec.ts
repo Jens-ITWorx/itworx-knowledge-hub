@@ -44,7 +44,7 @@ test.describe("V2-R3 error-state sweep: every listed route's own API failure sho
       await expect(retryButton).toBeVisible();
 
       // Never a raw stack trace, exception message or private filesystem path shown
-      // to the user (CLAUDE.md security rules) — only the route's own honest,
+      // to the user — only the route's own honest,
       // generic Dutch failure copy.
       const alertText = await alert.textContent();
       expect(alertText).not.toMatch(/Exception|StackTrace|System\.|at \w+\.\w+\(/);

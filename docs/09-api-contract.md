@@ -218,6 +218,9 @@ At minimum:
 
 Every problem includes a stable machine-readable `type` and correlation ID.
 
+A path under `/api` that matches no route returns 404 `not-found` as a problem response,
+never the web application page. Only paths outside `/api` fall back to the SPA.
+
 ## Rate limits
 
 Separate policies:

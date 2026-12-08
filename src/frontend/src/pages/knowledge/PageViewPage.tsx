@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiGet, apiPost, ApiError, ifMatchHeader } from "../../api/client";
 import type { PageDetail } from "../../api/knowledgeTypes";
 import {
@@ -7,6 +7,10 @@ import {
 } from "../../api/knowledgeTypes";
 import { Attachments } from "./Attachments";
 import { Backlinks } from "./Backlinks";
+import { ContentReview } from "./ContentReview";
+import { PageOriginBanner } from "../../components/PageOriginBanner";
+import { DocumentOutline } from "./DocumentOutline";
+import { FavoriteToggle } from "./FavoriteToggle";
 import { PageActions } from "../../components/PageActions";
 import { RevisionHistory } from "./RevisionHistory";
 import { usePublishActiveEntity, type ActiveEntitySummary } from "../../layouts/active-entity-context";
@@ -16,6 +20,7 @@ import {
   knowledgeLayer,
   knowledgeLayerLabels,
 } from "./knowledgeMetadata";
+import { extractOutline } from "./outlineHeadings";
 
 export type PageViewPageProps = {
   pageId: string;
@@ -24,12 +29,12 @@ export type PageViewPageProps = {
   onNavigate: (pageId: string) => void;
   onCreateChild: (parentPageId: string) => void;
   onChanged: () => void;
-  onLoaded?: (page: PageDetail) => void;
+  onLoaded?: (page: PageDetail) => void | Promise<void>;
 };
 
 type LoadState =
   | { kind: "loading" }
-  | { kind: "error" }
+  | { kind: "error"; notFound?: boolean }
   | { kind: "ready"; page: PageDetail };
 
 export function PageViewPage({
@@ -43,6 +48,10 @@ export function PageViewPage({
 }: PageViewPageProps) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [actionError, setActionError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const contentRef = useRef<HTMLElement>(null);
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => { onLoadedRef.current = onLoaded; }, [onLoaded]);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,19 +60,23 @@ export function PageViewPage({
       .then((page) => {
         if (!cancelled) {
           setState({ kind: "ready", page });
-          onLoaded?.(page);
+          try {
+            void Promise.resolve(onLoadedRef.current?.(page)).catch(() => undefined);
+          } catch {
+            // Ancillary visit recording must never turn a successful read into an error.
+          }
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!cancelled) {
-          setState({ kind: "error" });
+          setState({ kind: "error", notFound: error instanceof ApiError && error.status === 404 });
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [pageId, onLoaded]);
+  }, [pageId, loadAttempt]);
 
   useEffect(() => {
     function editFromKeyboard(event: KeyboardEvent) {
@@ -143,6 +156,21 @@ export function PageViewPage({
   }
 
   const loadedPage = state.kind === "ready" ? state.page : null;
+  const renderedHtml = loadedPage?.renderedHtml ?? "";
+  const outline = useMemo(() => extractOutline(renderedHtml), [renderedHtml]);
+  // One stable object per HTML string. React 19 re-assigns innerHTML whenever the
+  // dangerouslySetInnerHTML object changes identity, which would replace the rendered
+  // content on every re-render (losing focus and the attributes added below).
+  const contentHtml = useMemo(() => ({ __html: renderedHtml }), [renderedHtml]);
+
+  // Wide tables and code blocks scroll horizontally; make each one reachable with the
+  // keyboard (WCAG 2.1.1). Only an attribute is added to the already-rendered,
+  // server-sanitized elements; no HTML is generated here.
+  useEffect(() => {
+    for (const element of contentRef.current?.querySelectorAll<HTMLElement>("pre, table") ?? []) {
+      if (!element.hasAttribute("tabindex")) element.tabIndex = 0;
+    }
+  }, [renderedHtml]);
   // Context inspector (V2-R5, docs/adr/ADR-029-v2-r5-final-hardening.md — closing a
   // known gap left open since V2-R3: only Service/Project published a summary
   // before this). Called unconditionally, before any early return, so the rules of
@@ -168,7 +196,7 @@ export function PageViewPage({
   }, [loadedPage]);
   usePublishActiveEntity(entitySummary);
 
-  if (state.kind === "loading") {
+  if (state.kind === "loading" || (state.kind === "ready" && state.page.id !== pageId)) {
     return (
       <main id="main-content" tabIndex={-1} className="knowledge-main">
         <p role="status">Pagina wordt geladen…</p>
@@ -181,6 +209,11 @@ export function PageViewPage({
       <main id="main-content" tabIndex={-1} className="knowledge-main">
         <div className="system-result error" role="alert">
           <strong>Pagina kon niet worden geladen</strong>
+          {state.notFound && <p>Deze pagina bestaat niet meer of is niet toegankelijk.</p>}
+          <button type="button" className="secondary-action" onClick={() => {
+            setState({ kind: "loading" });
+            setLoadAttempt((attempt) => attempt + 1);
+          }}>Opnieuw proberen</button>
         </div>
       </main>
     );
@@ -235,9 +268,12 @@ export function PageViewPage({
           </p>
           <h1>{page.title}</h1>
         </div>
-        <span className="status-chip">
-          {documentStatusLabels[page.documentStatus] ?? page.documentStatus}
-        </span>
+        <div className="page-heading-aside">
+          <span className="status-chip">
+            {documentStatusLabels[page.documentStatus] ?? page.documentStatus}
+          </span>
+          {!page.trashedAt && <FavoriteToggle pageId={page.id} />}
+        </div>
       </div>
 
       {tags.content.length > 0 && (
@@ -248,6 +284,20 @@ export function PageViewPage({
             </li>
           ))}
         </ul>
+      )}
+
+      {page.origin && <PageOriginBanner origin={page.origin} />}
+
+      {!page.trashedAt && (
+        <ContentReview
+          page={page}
+          canReview={canEdit}
+          onReviewed={(reviewed) => setState({ kind: "ready", page: reviewed })}
+          onReload={() => {
+            setState({ kind: "loading" });
+            setLoadAttempt((attempt) => attempt + 1);
+          }}
+        />
       )}
 
       {canEdit && !page.trashedAt && (
@@ -266,10 +316,14 @@ export function PageViewPage({
 
       {/* Server-sanitized HTML only (docs/11-markdown-and-linking.md): never raw
           author-controlled Markdown rendered as HTML on the client. */}
-      <article
-        className="page-content"
-        dangerouslySetInnerHTML={{ __html: page.renderedHtml }}
-      />
+      <div className={outline.length >= 2 ? "document-body has-outline" : "document-body"}>
+        <DocumentOutline headings={outline} contentRef={contentRef} />
+        <article
+          ref={contentRef}
+          className="page-content"
+          dangerouslySetInnerHTML={contentHtml}
+        />
+      </div>
 
       {(tags.provenance.length > 0 || tags.workflow.length > 0) && (
         <details className="provenance-panel">

@@ -43,7 +43,7 @@ describe("PageActions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("marks a page as favorite while preserving its content and ETag contract", async () => {
+  it("archives a page with its content, tags and ETag, and no longer edits a shared favourite tag", async () => {
     const onUpdated = vi.fn();
     const fetchMock = vi.fn().mockImplementation((input: string, init?: RequestInit) => {
       if (input === "/api/v1/auth/csrf") {
@@ -53,9 +53,10 @@ describe("PageActions", () => {
         expect((init.headers as Record<string, string>)["If-Match"]).toBe('"page-etag"');
         expect(JSON.parse(init.body as string)).toMatchObject({
           markdown: "# Unraid",
-          tags: ["infrastructuur", "favorite"],
+          documentStatus: "Archived",
+          tags: ["infrastructuur"],
         });
-        return response({ ...page, tags: ["infrastructuur", "favorite"], eTag: "next-etag" });
+        return response({ ...page, documentStatus: "Archived", eTag: "next-etag" });
       }
       throw new Error(`Unexpected fetch: ${input}`);
     });
@@ -73,7 +74,10 @@ describe("PageActions", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Meer pagina-acties" }));
-    await user.click(screen.getByRole("menuitem", { name: "Favoriet maken" }));
+    // Favourites are personal now (ADR-038): the editorial menu must not offer to
+    // change the shared "favorite" tag any more.
+    expect(screen.queryByRole("menuitem", { name: /favoriet/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("menuitem", { name: "Archiveren" }));
 
     expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ eTag: "next-etag" }));
   });

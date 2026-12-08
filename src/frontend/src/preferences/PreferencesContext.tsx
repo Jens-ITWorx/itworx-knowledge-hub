@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, apiGet, apiPut, ifMatchHeader } from "../api/client";
 import {
+  KnowledgeTreeWidthBounds,
   PreferencesContext,
   type CatalogViewPreference,
   type DensityPreference,
@@ -21,7 +22,7 @@ const dashboardWidgets = new Set(defaultDashboardWidgetOrder);
 const preferenceStorageKeys = [
   "theme", "density", "nav-collapsed", "context-open", "navigation-order",
   "dashboard-widget-order", "dashboard-hidden-widgets", "landing-page",
-  "catalog-view", "context-width", "navigation-width"
+  "catalog-view", "context-width", "navigation-width", "knowledge-tree-width"
 ];
 
 const defaults: PreferenceValues = {
@@ -35,7 +36,8 @@ const defaults: PreferenceValues = {
   defaultLandingPage: "/",
   catalogView: "list",
   contextPanelWidth: 304,
-  navigationWidth: 224
+  navigationWidth: 224,
+  knowledgeTreeWidth: KnowledgeTreeWidthBounds.default
 };
 
 function readStringArray(scope: string, key: string, fallback: string[], mergeMissing = false) {
@@ -78,7 +80,8 @@ function readLocalPreferences(scope: string): PreferenceValues {
     defaultLandingPage: readLandingPage(scope),
     catalogView: readPreference(scope, "catalog-view", ["list", "grid"], defaults.catalogView),
     contextPanelWidth: readWidth(scope, "context-width", 256, 440, defaults.contextPanelWidth),
-    navigationWidth: readWidth(scope, "navigation-width", 192, 320, defaults.navigationWidth)
+    navigationWidth: readWidth(scope, "navigation-width", 192, 320, defaults.navigationWidth),
+    knowledgeTreeWidth: readWidth(scope, "knowledge-tree-width", KnowledgeTreeWidthBounds.minimum, KnowledgeTreeWidthBounds.maximum, defaults.knowledgeTreeWidth)
   };
 }
 
@@ -127,7 +130,10 @@ function validatePreferencesResponse(value: unknown): PreferencesResponse {
     typeof response.defaultLandingPage === "string" && defaultLandingPages.has(response.defaultLandingPage) &&
     ["list", "grid"].includes(String(response.catalogView)) && Number.isInteger(response.contextPanelWidth) &&
     Number(response.contextPanelWidth) >= 256 && Number(response.contextPanelWidth) <= 440 &&
-    Number.isInteger(response.navigationWidth) && Number(response.navigationWidth) >= 192 && Number(response.navigationWidth) <= 320 && validUpdatedAt;
+    Number.isInteger(response.navigationWidth) && Number(response.navigationWidth) >= 192 && Number(response.navigationWidth) <= 320 &&
+    (response.knowledgeTreeWidth === undefined || (Number.isInteger(response.knowledgeTreeWidth) &&
+      Number(response.knowledgeTreeWidth) >= KnowledgeTreeWidthBounds.minimum && Number(response.knowledgeTreeWidth) <= KnowledgeTreeWidthBounds.maximum)) &&
+    validUpdatedAt;
   if (!valid) throw new Error("De server gaf voorkeuren met een onbekend schema of ongeldige waarden terug.");
   const dashboardWidgetOrder = response.dashboardWidgetOrder as string[];
   const hiddenDashboardWidgets = response.hiddenDashboardWidgets as string[];
@@ -149,7 +155,9 @@ function valuesFromResponse(response: PreferencesResponse): PreferenceValues {
     defaultLandingPage: response.defaultLandingPage,
     catalogView: response.catalogView,
     contextPanelWidth: clamp(response.contextPanelWidth, 256, 440),
-    navigationWidth: clamp(response.navigationWidth, 192, 320)
+    navigationWidth: clamp(response.navigationWidth, 192, 320),
+    // A server that predates this preference omits it; fall back to the default.
+    knowledgeTreeWidth: clamp(response.knowledgeTreeWidth ?? KnowledgeTreeWidthBounds.default, KnowledgeTreeWidthBounds.minimum, KnowledgeTreeWidthBounds.maximum)
   };
 }
 
@@ -323,6 +331,7 @@ export function PreferencesProvider({ children, storageScope }: { children: Reac
     storageSet(preferenceKey(storageScope, "catalog-view"), values.catalogView);
     storageSet(preferenceKey(storageScope, "context-width"), String(values.contextPanelWidth));
     storageSet(preferenceKey(storageScope, "navigation-width"), String(values.navigationWidth));
+    storageSet(preferenceKey(storageScope, "knowledge-tree-width"), String(values.knowledgeTreeWidth));
   }, [authenticated, serverReady, storageScope, syncStatus, values]);
 
   useEffect(() => {
@@ -392,6 +401,7 @@ export function PreferencesProvider({ children, storageScope }: { children: Reac
     setCatalogView: (view: CatalogViewPreference) => update("catalogView", view),
     setContextPanelWidth: (width: number) => update("contextPanelWidth", clamp(width, 256, 440)),
     setNavigationWidth: (width: number) => update("navigationWidth", clamp(width, 192, 320)),
+    setKnowledgeTreeWidth: (width: number) => update("knowledgeTreeWidth", clamp(width, KnowledgeTreeWidthBounds.minimum, KnowledgeTreeWidthBounds.maximum)),
     syncStatus,
     reloadServerPreferences,
     retryPreferenceSync

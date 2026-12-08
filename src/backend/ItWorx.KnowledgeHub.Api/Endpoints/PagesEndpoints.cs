@@ -76,6 +76,12 @@ public static class PagesEndpoints
             .RequireContentAccess(WorkspaceRole.Editor, Scopes.PagesWrite)
             .AddEndpointFilter<AntiforgeryEndpointFilter>();
 
+        // Content review is a human editorial act: cookie session only (no service
+        // tokens), Editor or Administrator, CSRF and the page ETag.
+        group.MapPost("/{pageId:guid}/review", ReviewPageAsync)
+            .RequireAuthorization(AuthorizationPolicies.RequireEditor)
+            .AddEndpointFilter<AntiforgeryEndpointFilter>();
+
         group.MapPost("/{pageId:guid}/restore", RestorePageAsync)
             .RequireAuthorization(AuthorizationPolicies.RequireEditor)
             .AddEndpointFilter<AntiforgeryEndpointFilter>();
@@ -496,6 +502,37 @@ public static class PagesEndpoints
             : ToProblem<Ok>(result.Status, result.Errors);
     }
 
+    private static async Task<Results<Ok<PageDetail>, ProblemHttpResult>> ReviewPageAsync(
+        Guid pageId,
+        ReviewPageUseCase useCase,
+        GetPageUseCase getUseCase,
+        ClaimsPrincipal principal,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        var ifMatch = ETagHelper.FromHeaderValue(httpContext.Request.Headers.IfMatch);
+        if (ifMatch is null)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status428PreconditionRequired,
+                type: ProblemTypes.Validation,
+                title: "If-Match vereist.",
+                detail: "Een controle geldt voor één versie: stuur de ETag van de gelezen versie mee.");
+        }
+
+        var correlationId = httpContext.Items[CorrelationIdMiddleware.ItemKey] as string;
+        var result = await useCase.ExecuteAsync(
+            new ReviewPageCommand(pageId, ifMatch, CurrentUserId(principal), correlationId), cancellationToken);
+        if (result.Status != PageOperationStatus.Success)
+        {
+            return ToProblem<PageDetail>(result.Status, result.Errors);
+        }
+
+        var detail = await getUseCase.ExecuteAsync(pageId, cancellationToken);
+        httpContext.Response.Headers.ETag = ETagHelper.ToHeaderValue(result.ETag!);
+        return TypedResults.Ok(ToPageDetail(detail!));
+    }
+
     private static async Task<Results<Ok, ProblemHttpResult>> RestorePageAsync(
         Guid pageId,
         RestorePageUseCase useCase,
@@ -530,6 +567,8 @@ public static class PagesEndpoints
                 type: ProblemTypes.ConcurrencyConflict,
                 title: "Versieconflict.",
                 detail: "Een andere gebruiker heeft deze pagina intussen gewijzigd."),
+            PageOperationStatus.ManagedBySource => TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict, type: ProblemTypes.PageManagedBySource, title: "Beheerd vanuit Gitea.", detail: string.Join(" ", errors)),
             PageOperationStatus.Cycle => TypedResults.Problem(
                 statusCode: StatusCodes.Status409Conflict, type: ProblemTypes.PageCycle, title: "Ongeldige verplaatsing.", detail: string.Join(" ", errors)),
             _ => TypedResults.Problem(
@@ -575,7 +614,14 @@ public static class PagesEndpoints
             result.Page.UpdatedAt,
             result.Page.PublishedAt,
             result.Page.TrashedAt,
-            result.ETag);
+            result.ETag,
+            result.Page.ReviewedBy is { } reviewedBy && result.Page.ReviewedAt is { } reviewedAt
+                && result.Page.ReviewedRevisionNumber is { } reviewedRevision
+                ? new PageReviewInfo(reviewedBy, result.ReviewerDisplayName, reviewedAt, reviewedRevision, result.Page.IsReviewCurrent)
+                : null,
+            result.Origin is { } origin
+                ? new PageOriginInfo("gitea", origin.Repository, origin.Path, origin.CommitSha, origin.State.ToString(), result.OriginWebUrl)
+                : null);
 
     private static Guid CurrentUserId(ClaimsPrincipal principal) =>
         Guid.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);

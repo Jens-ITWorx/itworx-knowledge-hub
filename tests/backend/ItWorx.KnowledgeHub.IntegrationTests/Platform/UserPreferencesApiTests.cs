@@ -18,7 +18,8 @@ public sealed class UserPreferencesApiTests(PostgresContainerFixture postgres) :
         string DefaultLandingPage,
         string CatalogView,
         int ContextPanelWidth,
-        int NavigationWidth);
+        int NavigationWidth,
+        int? KnowledgeTreeWidth = null);
 
     private static PreferencesPayload DefaultPreferences(string theme = "system") => new(
         theme,
@@ -59,6 +60,7 @@ public sealed class UserPreferencesApiTests(PostgresContainerFixture postgres) :
         Assert.Equal("comfortable", firstJson.RootElement.GetProperty("density").GetString());
         Assert.Equal(304, firstJson.RootElement.GetProperty("contextPanelWidth").GetInt32());
         Assert.Equal(224, firstJson.RootElement.GetProperty("navigationWidth").GetInt32());
+        Assert.Equal(340, firstJson.RootElement.GetProperty("knowledgeTreeWidth").GetInt32());
         Assert.Equal("0", secondJson.RootElement.GetProperty("eTag").GetString());
         Assert.True(secondJson.RootElement.GetProperty("isDefault").GetBoolean());
     }
@@ -70,7 +72,7 @@ public sealed class UserPreferencesApiTests(PostgresContainerFixture postgres) :
         var request = new PreferencesPayload(
             "dark", "compact", true, true,
             ["/projects", "/", "/knowledge"], ["projects", "attention", "server"], ["server"],
-            "/projects", "grid", 420, 248);
+            "/projects", "grid", 420, 248, 420);
 
         using var updated = await SetupHelper.PutWithCsrfAsync(client, "/api/v1/me/preferences", request, "0");
         using var updatedJson = JsonDocument.Parse(await updated.Content.ReadAsStringAsync());
@@ -84,6 +86,7 @@ public sealed class UserPreferencesApiTests(PostgresContainerFixture postgres) :
         Assert.Equal("dark", fetchedJson.RootElement.GetProperty("theme").GetString());
         Assert.Equal("/projects", fetchedJson.RootElement.GetProperty("defaultLandingPage").GetString());
         Assert.Equal(420, fetchedJson.RootElement.GetProperty("contextPanelWidth").GetInt32());
+        Assert.Equal(420, fetchedJson.RootElement.GetProperty("knowledgeTreeWidth").GetInt32());
         Assert.Equal("1", fetchedJson.RootElement.GetProperty("eTag").GetString());
     }
 
@@ -143,5 +146,35 @@ public sealed class UserPreferencesApiTests(PostgresContainerFixture postgres) :
 
         Assert.Equal(1, new[] { firstResponse.StatusCode, secondResponse.StatusCode }.Count(status => status == HttpStatusCode.OK));
         Assert.Equal(1, new[] { firstResponse.StatusCode, secondResponse.StatusCode }.Count(status => status == HttpStatusCode.PreconditionFailed));
+    }
+
+    [Fact]
+    public async Task A_client_that_omits_the_knowledge_tree_width_keeps_the_stored_width()
+    {
+        using var client = await AuthenticatedClientAsync();
+
+        using var first = await SetupHelper.PutWithCsrfAsync(
+            client, "/api/v1/me/preferences", DefaultPreferences() with { KnowledgeTreeWidth = 460 }, "0");
+        using var olderClient = await SetupHelper.PutWithCsrfAsync(
+            client, "/api/v1/me/preferences", DefaultPreferences("dark"), "1");
+        using var olderJson = JsonDocument.Parse(await olderClient.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, olderClient.StatusCode);
+        Assert.Equal("dark", olderJson.RootElement.GetProperty("theme").GetString());
+        Assert.Equal(460, olderJson.RootElement.GetProperty("knowledgeTreeWidth").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(259)]
+    [InlineData(501)]
+    public async Task A_knowledge_tree_width_outside_260_to_500_is_rejected(int width)
+    {
+        using var client = await AuthenticatedClientAsync();
+
+        using var response = await SetupHelper.PutWithCsrfAsync(
+            client, "/api/v1/me/preferences", DefaultPreferences() with { KnowledgeTreeWidth = width }, "0");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
     }
 }

@@ -6,6 +6,7 @@ import type { DataSourceErrorCode, DataSourceKind, DataSourceSummary, RegisterDa
 import { PageHeader } from "../../components/ProductPrimitives";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { ErrorState, LoadingState } from "../v2/RouteStates";
+import { GitSourcesSection } from "./GitSourcesSection";
 
 const registerableKinds: Array<{ value: DataSourceKind; label: string }> = [
   { value: "Gitea", label: "Gitea" },
@@ -48,7 +49,8 @@ export default function AdminIntegrationsPage() {
 
   return <main id="main-content" tabIndex={-1} className="workspace-page admin-integrations-page">
     <PageHeader eyebrow="Beheer · Integraties" title="Externe gegevensbronnen" description="Registreer connectoren en beoordeel hun laatst gerapporteerde waarnemingen." actions={<button type="button" className="button primary" onClick={() => setRegisterOpen((open) => !open)}>{registerOpen ? "Bron toevoegen sluiten" : "Bron toevoegen"}</button>} />
-    <div className="context-callout" role="note"><strong>Uitvoering is extern.</strong> Synchronisatie gebeurt buiten de hub. Een waarneming wordt door een beheerder gerapporteerd; de hub voert geen verbindingstest of bronprobe uit.</div>
+    <GitSourcesSection />
+    <div className="context-callout" role="note"><strong>Uitvoering is extern.</strong> Behalve voor Gitea-documenten hierboven gebeurt synchronisatie buiten de hub. Een waarneming wordt door een beheerder gerapporteerd; de hub voert geen verbindingstest of bronprobe uit.</div>
     {message && <p className="form-success" role="status">{message}</p>}
     {error && <p className="form-error-summary" role="alert">{error}</p>}
     {registerOpen && <RegisterDataSourceForm pending={registerMutation.isPending} onSubmit={(body) => { setError(null); registerMutation.mutate(body); }} />}

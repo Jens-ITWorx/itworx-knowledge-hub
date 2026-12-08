@@ -58,8 +58,7 @@ public sealed class ProjectReferenceTests
         while (current is not null)
         {
             if (File.Exists(Path.Combine(current.FullName, "global.json"))
-                && (File.Exists(Path.Combine(current.FullName, "CLAUDE.md"))
-                    || File.Exists(Path.Combine(current.FullName, "PUBLIC_SOURCE_EXPORT.md"))))
+                && File.Exists(Path.Combine(current.FullName, "ItWorx.KnowledgeHub.slnx")))
             {
                 return current;
             }

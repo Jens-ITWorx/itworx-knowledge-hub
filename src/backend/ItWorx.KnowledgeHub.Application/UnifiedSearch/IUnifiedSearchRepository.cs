@@ -17,7 +17,9 @@ public sealed record UnifiedSearchHit(
     string Snippet,
     DateTimeOffset UpdatedAt,
     string Href,
-    double Rank);
+    double Rank,
+    IReadOnlyList<string>? Path = null,
+    bool PathTruncated = false);
 
 public sealed record UnifiedSearchCountsResult(
     int Knowledge,

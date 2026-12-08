@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace ItWorx.KnowledgeHub.IntegrationTests.Infrastructure;
@@ -15,6 +17,7 @@ public sealed class KnowledgeHubIntegrationFactory : WebApplicationFactory<Progr
 {
     private readonly PostgresContainerFixture _postgres;
     private readonly IReadOnlyDictionary<string, string?> _additionalConfiguration;
+    private readonly Action<IServiceCollection>? _configureTestServices;
     private readonly string _databaseName = $"test_{Guid.NewGuid():N}";
 
     private readonly string _attachmentsDirectory =
@@ -28,10 +31,12 @@ public sealed class KnowledgeHubIntegrationFactory : WebApplicationFactory<Progr
 
     public KnowledgeHubIntegrationFactory(
         PostgresContainerFixture postgres,
-        IReadOnlyDictionary<string, string?>? additionalConfiguration = null)
+        IReadOnlyDictionary<string, string?>? additionalConfiguration = null,
+        Action<IServiceCollection>? configureTestServices = null)
     {
         _postgres = postgres;
         _additionalConfiguration = additionalConfiguration ?? new Dictionary<string, string?>();
+        _configureTestServices = configureTestServices;
     }
 
     public async Task InitializeAsync()
@@ -142,6 +147,11 @@ public sealed class KnowledgeHubIntegrationFactory : WebApplicationFactory<Progr
 
             configuration.AddInMemoryCollection(values);
         });
+
+        if (_configureTestServices is not null)
+        {
+            builder.ConfigureTestServices(_configureTestServices);
+        }
     }
 
     private static DirectoryInfo FindRepositoryRoot()
@@ -151,8 +161,7 @@ public sealed class KnowledgeHubIntegrationFactory : WebApplicationFactory<Progr
         while (current is not null)
         {
             if (File.Exists(Path.Combine(current.FullName, "global.json"))
-                && (File.Exists(Path.Combine(current.FullName, "CLAUDE.md"))
-                    || File.Exists(Path.Combine(current.FullName, "PUBLIC_SOURCE_EXPORT.md"))))
+                && File.Exists(Path.Combine(current.FullName, "ItWorx.KnowledgeHub.slnx")))
             {
                 return current;
             }

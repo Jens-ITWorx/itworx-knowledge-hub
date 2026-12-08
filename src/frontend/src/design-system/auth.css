@@ -157,3 +157,10 @@
 .auth-recovery-hint { margin-top: var(--space-4); border-top: 1px solid var(--border-subtle); padding-top: var(--space-4); line-height: var(--leading-normal); }
 .caps-lock-hint { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); color: var(--warning); font-weight: 650; }
 .caps-lock-hint::before { content: ""; width: 8px; height: 8px; flex: 0 0 auto; border-radius: 2px; background: var(--warning); }
+
+/* ADR-043: provider sign-in sits above the password form; both stay fully usable. */
+.external-login { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+.external-login-button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.9rem; color: var(--text); font-size: var(--text-prose); text-decoration: none; }
+.external-login-button:hover { border-color: var(--accent); }
+.external-login-divider { display: flex; align-items: center; gap: var(--space-3); margin: 0; color: var(--muted); font-size: var(--text-meta); }
+.external-login-divider::before, .external-login-divider::after { content: ""; flex: 1; border-top: 1px solid var(--border-subtle); }

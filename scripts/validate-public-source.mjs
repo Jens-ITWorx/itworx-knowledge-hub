@@ -6,7 +6,7 @@ import process from "node:process";
 
 const required = [
   "README.md", "SECURITY.md", "CONTRIBUTING.md", "LICENSE", "PUBLIC_SOURCE_EXPORT.md",
-  "PUBLIC_SOURCE_MANIFEST.json", "MANIFEST.json", "ItWorx.KnowledgeHub.slnx", "docker-compose.yml",
+  "PUBLIC_SOURCE_MANIFEST.json", "ItWorx.KnowledgeHub.slnx", "docker-compose.yml",
   "deploy/docker/Dockerfile", "docs/api/openapi.yaml", "src/frontend/package.json"
 ];
 const missing = required.filter((entry) => !fs.existsSync(path.join(process.cwd(), entry)));
@@ -15,7 +15,7 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-for (const privatePath of [".claude", ".agents", ".codex", "artifacts", "docs/deployments", "docs/v2", "n8n"]) {
+for (const privatePath of ["MANIFEST.json", ".claude", ".agents", ".codex", "artifacts", "docs/deployments", "docs/v2", "n8n"]) {
   if (fs.existsSync(path.join(process.cwd(), privatePath))) {
     console.error(`Private-only path present in public export: ${privatePath}`);
     process.exit(1);

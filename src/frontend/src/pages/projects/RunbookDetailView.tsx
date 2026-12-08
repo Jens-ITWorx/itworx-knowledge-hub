@@ -5,6 +5,7 @@ import type { RunbookDetail, UpdateRunbookProfileRequest } from "../../api/proje
 import { runbookRiskLabels, runbookStatusLabels } from "../../api/projectTypes";
 import { PageHeader, StatusBadge } from "../../components/ProductPrimitives";
 import { usePublishActiveEntity, type ActiveEntitySummary } from "../../layouts/active-entity-context";
+import { useStableHtml } from "../../hooks/useStableHtml";
 import { textValue } from "./formHelpers";
 
 export type RunbookDetailViewProps = {
@@ -92,6 +93,7 @@ export function RunbookDetailView({ runbookId, canEdit, onBack, onNavigateToPage
   }
 
   const loadedRunbook = state.kind === "ready" ? state.runbook : null;
+  const runbookHtml = useStableHtml(loadedRunbook?.renderedHtml);
   // Context inspector (V2-R5, docs/adr/ADR-029-v2-r5-final-hardening.md — closing a
   // known gap left open since V2-R3: only Service/Project published a summary before
   // this). Called unconditionally, before any early return, so the rules of hooks
@@ -285,7 +287,7 @@ export function RunbookDetailView({ runbookId, canEdit, onBack, onNavigateToPage
         {/* Server-sanitized HTML only — a runbook is a Page under the hood; the
             platform only displays and validates structure, it never executes the
             steps (docs/16-runbooks-and-adrs.md). */}
-        <article className="page-content prose-compact" dangerouslySetInnerHTML={{ __html: runbook.renderedHtml }} />
+        <article className="page-content prose-compact" dangerouslySetInnerHTML={runbookHtml} />
       </section>
     </main>
   );

@@ -17,6 +17,12 @@ public sealed record UnifiedSearchCounts(
     public int Total => Knowledge + Projects + Services + Runbooks + Decisions;
 }
 
+/// <param name="Path">Knowledge results only: titles of the readable ancestors from the
+/// root down to the parent, so equally named documents can be told apart. Null for
+/// other kinds.</param>
+/// <param name="PathTruncated">True when the path stops before the root, because an
+/// ancestor is not readable (trashed or another workspace) or the depth bound was
+/// reached.</param>
 public sealed record UnifiedSearchResultItem(
     string Kind,
     Guid Id,
@@ -24,4 +30,6 @@ public sealed record UnifiedSearchResultItem(
     string Summary,
     string Snippet,
     DateTimeOffset UpdatedAt,
-    string Href);
+    string Href,
+    IReadOnlyList<string>? Path = null,
+    bool PathTruncated = false);

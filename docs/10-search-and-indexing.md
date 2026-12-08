@@ -121,6 +121,11 @@ Capture:
 - result correctness;
 - no-leak assertions.
 
+Run the measurement (`Category=ReleaseScale`) on a host with no competing CPU load,
+including other containers in the same Docker VM. A latency failure under such load is
+not evidence either way: rerun it on a quiet host rather than raising the bound or the
+sample count. See EVIDENCE.md, 2026-11-17.
+
 ## Search API safeguards
 
 - query length bound;

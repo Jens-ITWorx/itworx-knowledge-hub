@@ -92,7 +92,8 @@ public static class PlatformEndpoints
             request.DefaultLandingPage,
             request.CatalogView,
             request.ContextPanelWidth,
-            request.NavigationWidth);
+            request.NavigationWidth,
+            request.KnowledgeTreeWidth ?? UserPreferencesValues.UnspecifiedWidth);
 
         var result = await useCase.ExecuteAsync(
             new UpdateUserPreferencesCommand(workspaceId.Value, CurrentUserId(principal), expectedVersion, values),
@@ -199,6 +200,7 @@ public static class PlatformEndpoints
             values.CatalogView,
             values.ContextPanelWidth,
             values.NavigationWidth,
+            values.KnowledgeTreeWidth,
             snapshot.UpdatedAt);
     }
 

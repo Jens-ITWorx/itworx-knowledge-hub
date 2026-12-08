@@ -50,7 +50,7 @@ RUN rm -rf /app/publish/wwwroot/*
 COPY --from=web-build /repo/src/frontend/dist /app/publish/wwwroot
 COPY --from=web-build /repo/release-manifest.json /app/publish/release-manifest.json
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.11-noble@sha256:a4556ed033fa96f984bb7a8d348851cb2d36b1281dd2420070045f664fbb5f94 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble@sha256:bfd912c83295ce66d4b706ebb8541b9f14259b0e76fbb88b2751f58ce2399d2e AS runtime
 
 ARG BUILD_COMMIT=development
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \

@@ -30,7 +30,7 @@ public sealed record BackupManifest(
 }
 
 /// <summary>A compact, listable summary of a completed backup — never includes
-/// secrets, connection strings or private filesystem paths (CLAUDE.md API rules).</summary>
+/// secrets, connection strings or private filesystem paths.</summary>
 public sealed record BackupSummary(
     string BackupId,
     DateTimeOffset CreatedAt,

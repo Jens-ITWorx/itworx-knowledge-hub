@@ -17,7 +17,7 @@ namespace ItWorx.KnowledgeHub.IntegrationTests.Migration;
 /// upgraded in place by the single new V2 migration
 /// (<c>AddStructuredInfrastructureKnowledge</c>). A real production LeafWiki/database
 /// snapshot is not available in this environment (an external blocker, not a reason to
-/// skip local verification — CLAUDE.md §3) — this uses a synthetic V1-shaped database
+/// skip local verification) — this uses a synthetic V1-shaped database
 /// instead, built the same way <c>RestoreServiceTests.cs</c>'s clean-target pattern
 /// already does (a fresh, separately-created database on the shared Testcontainers
 /// Postgres server).
@@ -85,7 +85,6 @@ public sealed class InPlaceUpgradeRehearsalTests(PostgresContainerFixture postgr
                     "# Bestaande productiepagina\n\nDeze inhoud bestond al vóór de V2-migratie.",
                     actorId,
                     now);
-                db.Pages.Add(page);
                 pageId = page.Id;
 
                 var project = Project.Create(
@@ -100,6 +99,21 @@ public sealed class InPlaceUpgradeRehearsalTests(PostgresContainerFixture postgr
                 projectId = project.Id;
 
                 await db.SaveChangesAsync();
+                // Like the project below, the page is written with the V1 column set:
+                // the current EF model also maps later columns (such as the M10
+                // content-review metadata) that correctly do not exist yet.
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO pages
+                        (id, workspace_id, parent_page_id, sort_key, title, slug, markdown,
+                         document_type, document_status, current_revision_number, content_hash,
+                         created_by, updated_by, created_at, updated_at, published_at, tags)
+                    VALUES
+                        ({page.Id}, {page.WorkspaceId}, NULL, {page.SortKeyValue}, {page.TitleValue},
+                         {page.SlugValue}, {page.Markdown}, {(short)page.DocumentType},
+                         {(short)page.DocumentStatus}, {page.CurrentRevisionNumber}, {page.ContentHash},
+                         {page.CreatedBy}, {page.UpdatedBy}, {page.CreatedAt}, {page.UpdatedAt},
+                         {page.PublishedAt}, {page.TagsValue})
+                    """);
                 // Seed the V1-shaped row with the V1 schema. The current EF model
                 // already maps columns introduced after V1 (such as the project
                 // icon), so using db.Projects.Add here would ask PostgreSQL for a
@@ -152,6 +166,7 @@ public sealed class InPlaceUpgradeRehearsalTests(PostgresContainerFixture postgr
                 Assert.Equal(pageContentHashBeforeUpgrade, page.ContentHash);
                 Assert.Equal(pageUpdatedAtBeforeUpgrade, page.UpdatedAt);
                 Assert.False(page.IsTrashed);
+                Assert.Null(page.ReviewedRevisionNumber);
 
                 var project = await db.Projects.FindAsync(projectId);
                 Assert.NotNull(project);

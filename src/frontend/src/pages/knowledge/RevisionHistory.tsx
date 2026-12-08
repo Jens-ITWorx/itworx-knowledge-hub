@@ -6,6 +6,7 @@ import type {
   PageRevisionSummary,
 } from "../../api/knowledgeTypes";
 import { buildLineDiff } from "./revisionDiff";
+import { useStableHtml } from "../../hooks/useStableHtml";
 
 export type RevisionHistoryProps = {
   pageId: string;
@@ -43,6 +44,7 @@ export function RevisionHistory({
   const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<"diff" | "preview">("diff");
+  const revisionHtml = useStableHtml(preview.kind === "ready" ? preview.revision.renderedHtml : null);
 
   function handleToggle(event: React.SyntheticEvent<HTMLDetailsElement>) {
     if (!event.currentTarget.open || list.kind !== "idle") {
@@ -204,9 +206,7 @@ export function RevisionHistory({
           ) : (
             <article
               className="page-content"
-              dangerouslySetInnerHTML={{
-                __html: preview.revision.renderedHtml,
-              }}
+              dangerouslySetInnerHTML={revisionHtml}
             />
           )}
           <button

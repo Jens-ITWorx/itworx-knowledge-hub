@@ -23,7 +23,8 @@ public sealed class UpdatePageUseCase(
     LinkResolutionService linkResolution,
     IAuditEventRecorder auditEvents,
     IOutboxRepository outbox,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ItWorx.KnowledgeHub.Application.Sources.IGitDocumentSourceRepository? gitSources = null)
 {
     public async Task<PageOperationResult> ExecuteAsync(UpdatePageCommand command, CancellationToken cancellationToken)
     {
@@ -56,6 +57,17 @@ public sealed class UpdatePageUseCase(
         if (page.IsTrashed)
         {
             return PageOperationResult.Failure(PageOperationStatus.Trashed);
+        }
+
+        // A page mirrored from Gitea (ADR-045): its title and managed region are owned by
+        // the repository; user notes, labels, type and status stay editable here.
+        if (gitSources is not null
+            && await gitSources.FindOriginAsync(page.Id, cancellationToken) is { } origin
+            && (!string.Equals(title.Value, page.TitleValue, StringComparison.Ordinal)
+                || ManagedMarkdown.HashManaged(command.Markdown) != ManagedMarkdown.HashManaged(page.Markdown)))
+        {
+            return PageOperationResult.Failure(PageOperationStatus.ManagedBySource,
+                [$"De titel en het brondeel komen uit Gitea ({origin.Repository}/{origin.Path}); wijzig ze daar. Eigen notities kun je hier aanpassen."]);
         }
 
         var now = timeProvider.GetUtcNow();

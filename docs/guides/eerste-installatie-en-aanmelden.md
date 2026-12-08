@@ -30,6 +30,30 @@ volledige nieuwe installatie vereist een operator die de database opnieuw opzet 
 - Een sessie duurt maximaal 12 uur, ongeacht activiteit.
 - "Afmelden" beëindigt de sessie onmiddellijk.
 
+## Aanmelden via Authentik (optioneel)
+
+Als de beheerder de externe aanmelding heeft ingeschakeld, staat er op het
+aanmeldscherm een knop **Aanmelden met Authentik** boven het wachtwoordformulier.
+
+1. **Eén keer koppelen.** Meld u aan met uw e-mailadres en wachtwoord. Ga naar
+   **Instellingen → Externe aanmelding** en kies **Koppelen met Authentik**. U wordt
+   naar Authentik gestuurd en daarna terug naar Instellingen, met de melding dat de
+   koppeling is ingesteld.
+2. **Daarna aanmelden zonder wachtwoord.** Kies op het aanmeldscherm **Aanmelden met
+   Authentik**. U komt terug op de pagina waar u was.
+
+Goed om te weten:
+
+- Er wordt nooit automatisch een account aangemaakt. Een Authentik-account dat niet
+  gekoppeld is, krijgt de melding dat het nog niet gekoppeld is.
+- Een Authentik-account kan maar aan één account gekoppeld zijn. Wilt u een ander
+  Authentik-account koppelen, ontkoppel dan eerst het huidige.
+- Een uitgeschakeld of vergrendeld account kan zich ook via Authentik niet aanmelden.
+- **Ontkoppelen** (in Instellingen, met bevestiging) beëindigt uw andere sessies. De
+  sessie waarin u ontkoppelt blijft actief.
+- Uw wachtwoord en herstelcodes blijven altijd werken. Via het rechtstreekse
+  LAN-adres is alleen aanmelden met wachtwoord mogelijk.
+
 ## Gebruikers en rollen beheren
 
 Alleen een beheerder kan andere gebruikers aanmaken via `POST /api/v1/admin/users` (de

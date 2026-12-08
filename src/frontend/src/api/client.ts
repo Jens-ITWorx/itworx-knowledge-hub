@@ -163,7 +163,8 @@ export const apiPost = <T>(path: string, body?: unknown, extraHeaders?: Record<s
 export const apiPut = <T>(path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> =>
   mutate<T>("PUT", path, body, extraHeaders);
 export const apiPatch = <T>(path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> => mutate<T>("PATCH", path, body, extraHeaders);
-export const apiDelete = <T>(path: string): Promise<T> => mutate<T>("DELETE", path);
+export const apiDelete = <T>(path: string, extraHeaders?: Record<string, string>): Promise<T> =>
+  mutate<T>("DELETE", path, undefined, extraHeaders);
 
 /** Builds the `If-Match` header value from a bare ETag as returned in API response
  * bodies (see docs/09-api-contract.md — "strong ETag plus If-Match"). */

@@ -141,7 +141,7 @@ export type AdminAuditItem = ActivityItem & { correlationId: string | null };
 export type AdminAuditListResponse = { items: AdminAuditItem[]; nextCursor: number | null };
 
 export type BackupStatusResponse = {
-  state: "Unknown" | "Stale" | "Current";
+  state: "Unknown" | "Stale" | "Current" | "Failing";
   scheduleAuthority: string;
   scheduleDescription: string;
   nextScheduledRun: string | null;
@@ -158,4 +158,9 @@ export type BackupStatusResponse = {
   weeklyRetentionExpectation: number;
   monthlyRetentionExpectation: number;
   restoreVerificationMaxAgeDays: number;
+  /** Internal planner (M10 L11): Disabled, Active, or why it cannot run. */
+  schedulerState?: "Disabled" | "Active" | "MissingActor" | "ActorNotAdministrator" | "JobsDisabled" | "NoWorkspace";
+  schedulerMessage?: string | null;
+  currentIntervalJobStatus?: string | null;
+  lastFailedBackupAt?: string | null;
 };

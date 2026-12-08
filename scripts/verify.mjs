@@ -72,7 +72,7 @@ try {
       await run(process.execPath, ["scripts/test-safety-hook.mjs"]);
       await run(process.execPath, ["scripts/validate-product-state.mjs"]);
       await run(process.execPath, ["scripts/validate-route-map.mjs"]);
-      await run(process.execPath, ["--test", "scripts/tests/route-map.test.mjs", "scripts/tests/product-backlog.test.mjs", "scripts/tests/validate-public-source.test.mjs", "scripts/tests/validate-bundle.test.mjs", "scripts/tests/v2-r4-real-backup-restore-drill.test.mjs", "scripts/tests/cleanup-temporary-resources.test.mjs", "scripts/tests/verify-release-source.test.mjs", "scripts/tests/release-gates.test.mjs", "scripts/tests/generate-release-evidence.test.mjs", "scripts/tests/generate-release-manifest.test.mjs"]);
+      await run(process.execPath, ["--test", "scripts/tests/route-map.test.mjs", "scripts/tests/product-backlog.test.mjs", "scripts/tests/validate-public-source.test.mjs", "scripts/tests/validate-bundle.test.mjs", "scripts/tests/v2-r4-real-backup-restore-drill.test.mjs", "scripts/tests/cleanup-temporary-resources.test.mjs", "scripts/tests/verify-release-source.test.mjs", "scripts/tests/release-gates.test.mjs", "scripts/tests/generate-release-evidence.test.mjs", "scripts/tests/generate-release-manifest.test.mjs", "scripts/tests/release-scripts.test.mjs", "scripts/tests/ops-scripts.test.mjs", "scripts/tests/precompress.test.mjs"]);
       await run(python, ["-m", "unittest", "scripts.tests.test_public_source_pipeline"]);
     }
   });
@@ -89,9 +89,29 @@ try {
     ]);
   });
 
+  await section("LeafWiki snapshot fallback tests", async () => {
+    await run(python, [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/leafwiki-readonly",
+      "-p",
+      "test_*.py"
+    ]);
+  });
+
   await section("Knowledge-ingestion policy tests", async () => {
     if (!publicSourceExport) {
       await run(process.execPath, ["--test", "tools/knowledge-ingestion/tests/*.test.mjs"]);
+    }
+  });
+
+  await section("Server-folder intake tests", async () => {
+    // Synthetic folders and an in-memory Hub only; the real-API run is the
+    // ServerFolderIntakeEndToEndTests PostgreSQL integration test.
+    if (fs.existsSync("tools/server-document-intake/tests")) {
+      await run(process.execPath, ["--test", "tools/server-document-intake/tests/*.test.mjs"]);
     }
   });
 
@@ -154,6 +174,7 @@ try {
     await run("corepack", ["pnpm", "--filter", "@itworx/knowledge-hub-web", "typecheck"]);
     await run("corepack", ["pnpm", "--filter", "@itworx/knowledge-hub-web", "test"]);
     await run("corepack", ["pnpm", "--filter", "@itworx/knowledge-hub-web", "build"]);
+    await run(process.execPath, ["scripts/check-shell-bundle.mjs"]);
 
     // Depends on the root workspace's node_modules (js-yaml), so it must run after
     // `pnpm install` above, not in the earlier structure-only "Bundle structure"

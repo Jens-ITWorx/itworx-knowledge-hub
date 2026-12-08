@@ -43,6 +43,30 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 describe("PageViewPage", () => {
+  it("preserves loaded content when visit recording fails and does not reload for callback identity", async () => {
+    const fetchMock = vi.fn().mockImplementation(() => jsonResponse(detail()));
+    vi.stubGlobal("fetch", fetchMock);
+    const props = { pageId, onEdit: vi.fn(), onNavigate: vi.fn(), onCreateChild: vi.fn(), onChanged: vi.fn() };
+    const { rerender } = render(<PageViewPage {...props} onLoaded={() => { throw new Error("Storage unavailable"); }} />);
+    await screen.findByRole("heading", { name: "Overzicht" });
+    expect(screen.queryByText("Pagina kon niet worden geladen")).not.toBeInTheDocument();
+    const pageReads = () => fetchMock.mock.calls.filter(([url]) => url === `/api/v1/pages/${pageId}`).length;
+    expect(pageReads()).toBe(1);
+    rerender(<PageViewPage {...props} onLoaded={vi.fn()} />);
+    expect(pageReads()).toBe(1);
+  });
+
+  it("retries a failed page request without a browser reload", async () => {
+    let failed = false;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      if (url === `/api/v1/pages/${pageId}` && !failed) { failed = true; return jsonResponse({}, 503); }
+      return jsonResponse(detail());
+    }));
+    render(<PageViewPage pageId={pageId} onEdit={vi.fn()} onNavigate={vi.fn()} onCreateChild={vi.fn()} onChanged={vi.fn()} />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Opnieuw proberen" }));
+    expect(await screen.findByRole("heading", { name: "Overzicht" })).toBeInTheDocument();
+  });
+
   afterEach(() => {
     resetCsrfCache();
     vi.unstubAllGlobals();

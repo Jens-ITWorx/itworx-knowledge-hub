@@ -8,7 +8,7 @@ export function preferencesApiFixture() {
     contextPanelOpen: false, navigationOrder: ["/", "/infrastructure", "/infrastructure/services", "/projects", "/runbooks", "/knowledge", "/activity", "/search"],
     dashboardWidgetOrder: ["attention", "server", "projects", "activity", "runbooks", "favorites", "quick-actions"],
     hiddenDashboardWidgets: [], defaultLandingPage: "/", catalogView: "list",
-    contextPanelWidth: 304, navigationWidth: 224,
+    contextPanelWidth: 304, navigationWidth: 224, knowledgeTreeWidth: 340,
   };
   return (input: string, init?: RequestInit): Response | null => {
     if (input.includes("/api/v1/auth/csrf")) return Response.json({ token: "test-token", headerName: "X-CSRF-TOKEN" });

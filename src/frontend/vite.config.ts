@@ -19,6 +19,14 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             {
+              // React is a dependency of @uiw/react-codemirror. Without its own group,
+              // the editor group below pulls it in recursively, and the shell (which
+              // needs React) then has to download the whole editor even to read a page.
+              name: "react-runtime",
+              test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
+              priority: 4
+            },
+            {
               name: "editor-runtime",
               test: /node_modules[\\/](?:@codemirror|@lezer|@uiw)[\\/]/,
               priority: 3,

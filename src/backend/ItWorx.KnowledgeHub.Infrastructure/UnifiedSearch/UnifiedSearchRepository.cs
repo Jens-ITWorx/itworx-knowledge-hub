@@ -20,6 +20,9 @@ public sealed class UnifiedSearchRepository(KnowledgeHubDbContext db) : IUnified
 {
     private const int MaxQueryLength = 500;
     private const int MaxPageSize = 100;
+
+    /// <summary>Maximum number of ancestors walked for a knowledge result's path.</summary>
+    public const int MaxPathDepth = 25;
     private static readonly TimeSpan CursorLifetime = TimeSpan.FromMinutes(30);
 
     private const string Sql =
@@ -307,9 +310,50 @@ public sealed class UnifiedSearchRepository(KnowledgeHubDbContext db) : IUnified
                 ELSE ''
             END AS snippet,
             grouped_counts.knowledge_count, grouped_counts.project_count,
-            grouped_counts.service_count, grouped_counts.runbook_count, grouped_counts.decision_count
+            grouped_counts.service_count, grouped_counts.runbook_count, grouped_counts.decision_count,
+            ancestry.titles AS path, ancestry.truncated AS path_truncated
         FROM grouped_counts
         LEFT JOIN page ON TRUE
+        -- Knowledge results only, and only for the returned page of results: walk the
+        -- parent chain with the same workspace and trash predicates as the search
+        -- itself, bounded by depth and a visited list so a corrupt cycle ends. The
+        -- walk stops at the first unreadable ancestor; nothing above it is exposed.
+        LEFT JOIN LATERAL (
+            -- Each step is a primary-key lookup (OFFSET 0 keeps the planner from
+            -- flattening it into a join that scans every page per result row).
+            WITH RECURSIVE ancestor_chain(id, parent_page_id, title, depth, visited) AS (
+                SELECT parent.id, parent.parent_page_id, parent.title, 1, ARRAY[page.id, parent.id]
+                FROM (
+                    SELECT candidate.id, candidate.parent_page_id, candidate.title
+                    FROM pages AS candidate
+                    WHERE candidate.id = (SELECT source.parent_page_id FROM pages AS source WHERE source.id = page.id)
+                        AND candidate.workspace_id = @workspaceId
+                        AND candidate.trashed_at IS NULL
+                    OFFSET 0
+                ) AS parent
+                WHERE page.kind = 'knowledge'
+                UNION ALL
+                SELECT next_parent.id, next_parent.parent_page_id, next_parent.title, chain.depth + 1,
+                    chain.visited || next_parent.id
+                FROM ancestor_chain AS chain
+                CROSS JOIN LATERAL (
+                    SELECT candidate.id, candidate.parent_page_id, candidate.title
+                    FROM pages AS candidate
+                    WHERE candidate.id = chain.parent_page_id
+                        AND candidate.workspace_id = @workspaceId
+                        AND candidate.trashed_at IS NULL
+                    OFFSET 0
+                ) AS next_parent
+                WHERE chain.depth < @maxPathDepth
+                    AND NOT (next_parent.id = ANY(chain.visited))
+            )
+            SELECT
+                COALESCE((SELECT array_agg(chain.title ORDER BY chain.depth DESC) FROM ancestor_chain AS chain),
+                    ARRAY[]::text[]) AS titles,
+                COALESCE(
+                    (SELECT chain.parent_page_id IS NOT NULL FROM ancestor_chain AS chain ORDER BY chain.depth DESC LIMIT 1),
+                    (SELECT source.parent_page_id IS NOT NULL FROM pages AS source WHERE source.id = page.id)) AS truncated
+        ) AS ancestry ON page.kind = 'knowledge'
         ORDER BY page.rank DESC NULLS LAST, page.updated_at DESC NULLS LAST, page.kind ASC NULLS LAST, page.id ASC NULLS LAST
         """;
 
@@ -377,6 +421,7 @@ public sealed class UnifiedSearchRepository(KnowledgeHubDbContext db) : IUnified
             command.Parameters.Add(new NpgsqlParameter<string>("cursorKind", NpgsqlDbType.Text) { Value = decodedCursor?.Kind ?? string.Empty });
             command.Parameters.Add(new NpgsqlParameter<Guid>("cursorId", NpgsqlDbType.Uuid) { Value = decodedCursor?.Id ?? Guid.Empty });
             command.Parameters.Add(new NpgsqlParameter<int>("take", NpgsqlDbType.Integer) { Value = boundedLimit + 1 });
+            command.Parameters.Add(new NpgsqlParameter<int>("maxPathDepth", NpgsqlDbType.Integer) { Value = MaxPathDepth });
 
             var items = new List<UnifiedSearchHit>();
             UnifiedSearchCountsResult counts = new(0, 0, 0, 0, 0);
@@ -395,7 +440,9 @@ public sealed class UnifiedSearchRepository(KnowledgeHubDbContext db) : IUnified
                     items.Add(new UnifiedSearchHit(
                         reader.GetString(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3),
                         reader.IsDBNull(7) ? string.Empty : reader.GetString(7),
-                        reader.GetFieldValue<DateTimeOffset>(5), reader.GetString(4), reader.GetDouble(6)));
+                        reader.GetFieldValue<DateTimeOffset>(5), reader.GetString(4), reader.GetDouble(6),
+                        reader.IsDBNull(13) ? null : reader.GetFieldValue<string[]>(13),
+                        !reader.IsDBNull(14) && reader.GetBoolean(14)));
                 }
             }
 

@@ -4,7 +4,8 @@ using ItWorx.KnowledgeHub.Domain.Knowledge;
 namespace ItWorx.KnowledgeHub.Infrastructure.Knowledge;
 
 /// <summary>
-/// The four M2 document templates (docs/27-acceptance-matrix.md, M2-A06), sourced from
+/// The built-in document templates: the four M2 templates (docs/27-acceptance-matrix.md,
+/// M2-A06) plus reference and exercise (M10 L08). The M2 ones are sourced from
 /// <c>product/templates/*.md</c>. Embedded as code rather than read from disk at
 /// runtime, so the production image does not need to ship the repository's
 /// <c>product/</c> directory. The structured YAML frontmatter in the source files
@@ -120,7 +121,59 @@ public sealed class TemplateProvider : ITemplateProvider
 
             ## Escalatie
 
+            ## Preventie
+
             ## Gerelateerde incidenten en pagina's
+            """),
+        new PageTemplate(
+            "reference",
+            "Naslag",
+            "Begrippen, voorbeelden, grenzen en bronnen om snel iets op te zoeken.",
+            DocumentType.Reference,
+            """
+            # {{title}}
+
+            ## Samenvatting
+
+            ## Begrippen
+
+            | Begrip | Betekenis |
+            | --- | --- |
+            |  |  |
+
+            ## Voorbeelden
+
+            ## Grenzen en valkuilen
+
+            ## Bronnen
+            """),
+        new PageTemplate(
+            "exercise",
+            "Oefening",
+            "Leerdoel, vereisten, opdracht, verwacht resultaat en validatie voor een oefening.",
+            DocumentType.StudyNote,
+            """
+            # {{title}}
+
+            ## Leerdoel
+
+            ## Vereisten
+
+            - [ ]
+
+            ## Opdracht
+
+            1.
+
+            ## Verwacht resultaat
+
+            ## Validatie
+
+            - [ ]
+
+            ## Uitwerking en reflectie
+
+            ## Gerelateerde pagina's
             """)
     ];
 

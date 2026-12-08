@@ -1,3 +1,4 @@
+using ItWorx.KnowledgeHub.Application.Identity;
 using ItWorx.KnowledgeHub.Domain.Knowledge;
 
 namespace ItWorx.KnowledgeHub.Application.Knowledge.UseCases;
@@ -6,9 +7,17 @@ public sealed record PageDetailResult(
     Page Page,
     string RenderedHtml,
     IReadOnlyList<Page> Breadcrumb,
-    string ETag);
+    string ETag,
+    string? ReviewerDisplayName = null,
+    ItWorx.KnowledgeHub.Application.Sources.GitPageOrigin? Origin = null,
+    string? OriginWebUrl = null);
 
-public sealed class GetPageUseCase(IPageRepository pages, IMarkdownRenderer renderer)
+public sealed class GetPageUseCase(
+    IPageRepository pages,
+    IMarkdownRenderer renderer,
+    IUserAccountManager userAccounts,
+    ItWorx.KnowledgeHub.Application.Sources.IGitDocumentSourceRepository? gitSources = null,
+    ItWorx.KnowledgeHub.Application.Sources.IGitRepositoryReader? gitReader = null)
 {
     public async Task<PageDetailResult?> ExecuteAsync(Guid pageId, CancellationToken cancellationToken)
     {
@@ -23,7 +32,14 @@ public sealed class GetPageUseCase(IPageRepository pages, IMarkdownRenderer rend
         var html = renderer.RenderToSafeHtml(page.Markdown, resolvedLinks);
         var etag = await pages.GetETagAsync(pageId, cancellationToken) ?? string.Empty;
 
-        return new PageDetailResult(page, html, breadcrumb, etag);
+        // Only the reviewer's display name is exposed, never their e-mail address.
+        var reviewerName = page.ReviewedBy is { } reviewerId
+            ? (await userAccounts.FindByIdAsync(reviewerId, cancellationToken))?.DisplayName
+            : null;
+
+        var origin = gitSources is null ? null : await gitSources.FindOriginAsync(page.Id, cancellationToken);
+        var originUrl = origin is null ? null : gitReader?.FileWebUrl(origin.Repository, origin.CommitSha, origin.Path);
+        return new PageDetailResult(page, html, breadcrumb, etag, reviewerName, origin, originUrl);
     }
 
     /// <summary>

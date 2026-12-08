@@ -25,6 +25,8 @@ public static class ProblemTypes
     public const string LastAdministrator = Prefix + "last-administrator";
     public const string CsrfValidationFailed = Prefix + "csrf-validation-failed";
     public const string PageNotFound = Prefix + "page-not-found";
+
+    public const string PageManagedBySource = Prefix + "page-managed-by-source";
     public const string PageCycle = Prefix + "page-cycle";
     public const string PageTrashed = Prefix + "page-trashed";
     public const string TemplateNotFound = Prefix + "template-not-found";

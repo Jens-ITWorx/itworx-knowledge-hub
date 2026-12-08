@@ -9,9 +9,10 @@ public abstract class OwnerSetupTestBase : IAsyncLifetime
 {
     protected OwnerSetupTestBase(
         PostgresContainerFixture postgres,
-        IReadOnlyDictionary<string, string?>? additionalConfiguration = null)
+        IReadOnlyDictionary<string, string?>? additionalConfiguration = null,
+        Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? configureTestServices = null)
     {
-        Factory = new KnowledgeHubIntegrationFactory(postgres, additionalConfiguration);
+        Factory = new KnowledgeHubIntegrationFactory(postgres, additionalConfiguration, configureTestServices);
     }
 
     protected KnowledgeHubIntegrationFactory Factory { get; }

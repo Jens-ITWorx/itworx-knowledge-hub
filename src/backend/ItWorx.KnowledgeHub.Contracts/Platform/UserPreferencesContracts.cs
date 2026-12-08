@@ -11,7 +11,8 @@ public sealed record UserPreferencesRequest(
     string DefaultLandingPage,
     string CatalogView,
     int ContextPanelWidth,
-    int NavigationWidth);
+    int NavigationWidth,
+    int? KnowledgeTreeWidth = null);
 
 public sealed record UserPreferencesResponse(
     int SchemaVersion,
@@ -28,4 +29,5 @@ public sealed record UserPreferencesResponse(
     string CatalogView,
     int ContextPanelWidth,
     int NavigationWidth,
+    int KnowledgeTreeWidth,
     DateTimeOffset? UpdatedAt);

@@ -16,6 +16,8 @@ const RunbooksOverviewPage = lazy(() => import("../pages/v2/RunbooksOverviewPage
 const RunbookWorkspacePage = lazy(() => import("../pages/v2/RunbookWorkspacePage"));
 const KnowledgeRoutePage = lazy(() => import("../pages/v2/KnowledgeRoutePage"));
 const KnowledgeEditorRoute = lazy(() => import("../pages/v2/KnowledgeEditorRoute"));
+const ReviewOverviewPage = lazy(() => import("../pages/v2/ReviewOverviewPage"));
+const LabelsPage = lazy(() => import("../pages/v2/LabelsPage"));
 const IngestionQueuePage = lazy(() => import("../pages/v2/IngestionQueuePage"));
 const IngestionReviewPage = lazy(() => import("../pages/v2/IngestionReviewPage"));
 const SearchRoutePage = lazy(() => import("../pages/v2/SearchRoutePage"));
@@ -53,6 +55,8 @@ export function AuthenticatedRoutes({ session }: { session: SessionResponse }) {
           <Route path="knowledge" element={<KnowledgeRoutePage />} />
           <Route path="knowledge/intake" element={session.features?.ingestionProposals ? <IngestionQueuePage /> : <NotFoundPage />} />
           <Route path="knowledge/intake/:proposalId" element={session.features?.ingestionProposals ? <IngestionReviewPage /> : <NotFoundPage />} />
+          <Route path="knowledge/review" element={<ReviewOverviewPage />} />
+          <Route path="knowledge/labels" element={<LabelsPage />} />
           <Route path="knowledge/new" element={<KnowledgeEditorRoute mode="create" />} />
           <Route path="knowledge/:pageId/:slug?/edit" element={<KnowledgeEditorRoute mode="edit" />} />
           <Route path="knowledge/:pageId/:slug?" element={<KnowledgeRoutePage />} />

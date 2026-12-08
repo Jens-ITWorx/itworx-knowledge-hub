@@ -68,4 +68,28 @@ describe("unified search", () => {
     await user.click(screen.getByRole("button", { name: "Zoekopdracht uitvoeren" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("tag=all"), expect.anything()));
   });
+
+  it("shows each knowledge result's location and safely marks matches next to the summary", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => response({
+      counts: { knowledge: 3, projects: 0, services: 0, runbooks: 0, decisions: 0, total: 3 },
+      nextCursor: null,
+      items: [
+        { kind: "knowledge", id: "a", title: "Overzicht vlan", summary: "", snippet: "De **vlan** op school", updatedAt: "2026-10-02T00:00:00Z", href: "/knowledge/a", path: ["School", "Netwerken"], pathTruncated: false },
+        { kind: "knowledge", id: "b", title: "Overzicht vlan", summary: "Thuisnetwerk", snippet: "Thuis **vlan** <script>alert(1)</script> **x**", updatedAt: "2026-10-01T00:00:00Z", href: "/knowledge/b", path: ["Tussenlaag"], pathTruncated: true },
+        { kind: "knowledge", id: "c", title: "Vlan", summary: "", snippet: "", updatedAt: "2026-10-01T00:00:00Z", href: "/knowledge/c", path: [], pathTruncated: false },
+      ],
+    })));
+    renderSearch("/search?q=vlan");
+
+    const school = await screen.findByRole("link", { name: /Locatie: School \/ Netwerken\s*Overzicht vlan/ });
+    const home = screen.getByRole("link", { name: /Locatie: … \/ Tussenlaag\s*Overzicht vlan/ });
+    expect(school).toHaveAttribute("href", "/knowledge/a");
+    expect(home).toHaveAttribute("href", "/knowledge/b");
+    // The summary does not hide the matching snippet any more.
+    expect(home).toHaveTextContent("Thuisnetwerk");
+    expect([...home.querySelectorAll("mark")].map((mark) => mark.textContent)).toEqual(["vlan", "x"]);
+    expect(home).toHaveTextContent("<script>alert(1)</script>");
+    expect(document.querySelector("script")).toBeNull();
+    expect(screen.getByRole("link", { name: /^Vlan$/ })).toHaveAttribute("href", "/knowledge/c");
+  });
 });

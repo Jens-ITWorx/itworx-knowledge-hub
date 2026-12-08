@@ -76,12 +76,13 @@ The first release does **not** include:
 These may be considered only after release evidence and a new milestone/ADR:
 
 - a separate MCP server;
-- read-only Gitea document synchronization;
+- read-only Gitea document synchronization (added in M13, ADR-045);
 - semantic search with embeddings;
 - public share links with expiry;
 - additional workspaces;
 - WebAuthn/passkeys;
-- external identity providers;
+- external identity providers (OpenID Connect sign-in with explicit account linking was
+  added in M11, ADR-043; automatic provisioning remains out of scope);
 - scheduled page review reminders;
 - offline-first editing;
 - document-level approval workflows.

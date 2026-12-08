@@ -9,10 +9,10 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Knowledge;
 /// </summary>
 internal static partial class ManagedMarkdownControlMarkers
 {
-    internal const string ManagedSourceStart = "<!-- managed-source:start -->";
-    internal const string ManagedSourceEnd = "<!-- managed-source:end -->";
-    internal const string UserNotesStart = "<!-- user-notes:start -->";
-    internal const string UserNotesEnd = "<!-- user-notes:end -->";
+    internal const string ManagedSourceStart = Domain.Knowledge.ManagedMarkdown.ManagedStart;
+    internal const string ManagedSourceEnd = Domain.Knowledge.ManagedMarkdown.ManagedEnd;
+    internal const string UserNotesStart = Domain.Knowledge.ManagedMarkdown.NotesStart;
+    internal const string UserNotesEnd = Domain.Knowledge.ManagedMarkdown.NotesEnd;
 
     private static readonly string[] KnownMarkers =
     [

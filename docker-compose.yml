@@ -64,6 +64,26 @@ services:
       KnowledgeHub__Paths__Exports: /var/lib/knowledge-hub/exports
       KnowledgeHub__Paths__Backups: /var/lib/knowledge-hub/backups
       KnowledgeHub__Paths__Keys: /var/lib/knowledge-hub/keys
+      # Internal backup planning (docs/adr/ADR-042-internal-backup-planning.md). Off
+      # unless explicitly enabled with the ID of an active administrator account.
+      KnowledgeHub__BackupSchedule__Enabled: ${KNOWLEDGE_HUB_BACKUP_SCHEDULE_ENABLED:-false}
+      KnowledgeHub__BackupSchedule__IntervalHours: ${KNOWLEDGE_HUB_BACKUP_SCHEDULE_INTERVAL_HOURS:-24}
+      KnowledgeHub__BackupSchedule__ActorUserId: ${KNOWLEDGE_HUB_BACKUP_SCHEDULE_ACTOR_USER_ID:-}
+      # Optional OpenID Connect sign-in, e.g. Authentik (docs/adr/ADR-043-external-oidc-sign-in.md).
+      # Off by default; an incomplete configuration stays off and logs one error.
+      KnowledgeHub__ExternalLogin__Oidc__Enabled: ${KNOWLEDGE_HUB_OIDC_ENABLED:-false}
+      KnowledgeHub__ExternalLogin__Oidc__DisplayName: ${KNOWLEDGE_HUB_OIDC_DISPLAY_NAME:-Authentik}
+      KnowledgeHub__ExternalLogin__Oidc__Authority: ${KNOWLEDGE_HUB_OIDC_AUTHORITY:-}
+      KnowledgeHub__ExternalLogin__Oidc__ClientId: ${KNOWLEDGE_HUB_OIDC_CLIENT_ID:-}
+      KnowledgeHub__ExternalLogin__Oidc__ClientSecret: ${KNOWLEDGE_HUB_OIDC_CLIENT_SECRET:-}
+      # Read-only Gitea document mirroring (docs/adr/ADR-045-read-only-gitea-document-mirroring.md).
+      # Off until both URL and token are set. The client ID, client secret and token
+      # come from .env here; to supply them from root-only env_file secrets instead, the
+      # override must reset these three keys (environment wins over env_file). See
+      # docs/23-deployment-unraid.md "Secrets from root-only files".
+      KnowledgeHub__Gitea__BaseUrl: ${KNOWLEDGE_HUB_GITEA_URL:-}
+      KnowledgeHub__Gitea__Token: ${KNOWLEDGE_HUB_GITEA_TOKEN:-}
+      KnowledgeHub__GiteaSync__IntervalHours: ${KNOWLEDGE_HUB_GITEA_SYNC_INTERVAL_HOURS:-6}
       Build__Commit: ${BUILD_COMMIT:-development}
       # Explicit opt-in export to the operator's collector. Empty disables export.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

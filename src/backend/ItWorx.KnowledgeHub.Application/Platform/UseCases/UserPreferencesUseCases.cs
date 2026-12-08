@@ -15,7 +15,8 @@ public static class UserPreferencesDefaults
         DefaultLandingPage: "/",
         CatalogView: "list",
         ContextPanelWidth: 304,
-        NavigationWidth: 224);
+        NavigationWidth: 224,
+        KnowledgeTreeWidth: 340);
 }
 
 public sealed class GetUserPreferencesUseCase(IUserPreferencesRepository preferences)
@@ -71,13 +72,22 @@ public sealed class UpdateUserPreferencesUseCase(
         UpdateUserPreferencesCommand command,
         CancellationToken cancellationToken)
     {
-        var errors = Validate(command.Values);
+        if (command.Values is null)
+        {
+            return new(UpdateUserPreferencesStatus.ValidationFailed, null, ["Voorkeuren ontbreken."]);
+        }
+
+        var current = await preferences.FindAsync(command.WorkspaceId, command.UserId, cancellationToken);
+
+        // A client that predates the knowledge-tree width keeps the stored value.
+        var values = command.Values.KnowledgeTreeWidth == UserPreferencesValues.UnspecifiedWidth
+            ? command.Values with { KnowledgeTreeWidth = current?.KnowledgeTreeWidth ?? UserPreferencesDefaults.Values.KnowledgeTreeWidth }
+            : command.Values;
+        var errors = Validate(values);
         if (errors.Count > 0)
         {
             return new(UpdateUserPreferencesStatus.ValidationFailed, null, errors);
         }
-
-        var current = await preferences.FindAsync(command.WorkspaceId, command.UserId, cancellationToken);
         if (current is null)
         {
             if (command.ExpectedVersion != 0)
@@ -85,7 +95,7 @@ public sealed class UpdateUserPreferencesUseCase(
                 return UpdateUserPreferencesResult.Failure(UpdateUserPreferencesStatus.PreconditionFailed);
             }
 
-            current = UserPreferences.Create(command.WorkspaceId, command.UserId, command.Values, timeProvider.GetUtcNow());
+            current = UserPreferences.Create(command.WorkspaceId, command.UserId, values, timeProvider.GetUtcNow());
             preferences.Add(current);
         }
         else
@@ -95,7 +105,7 @@ public sealed class UpdateUserPreferencesUseCase(
                 return UpdateUserPreferencesResult.Failure(UpdateUserPreferencesStatus.PreconditionFailed);
             }
 
-            current.Replace(command.Values, timeProvider.GetUtcNow());
+            current.Replace(values, timeProvider.GetUtcNow());
         }
 
         if (!await preferences.SaveChangesAsync(cancellationToken))
@@ -133,6 +143,7 @@ public sealed class UpdateUserPreferencesUseCase(
         }
         if (values.ContextPanelWidth is < 256 or > 440) errors.Add("De contextpaneelbreedte moet tussen 256 en 440 pixels liggen.");
         if (values.NavigationWidth is < 192 or > 320) errors.Add("De navigatiebreedte moet tussen 192 en 320 pixels liggen.");
+        if (values.KnowledgeTreeWidth is < 260 or > 500) errors.Add("De breedte van de kennisboom moet tussen 260 en 500 pixels liggen.");
         return errors;
     }
 

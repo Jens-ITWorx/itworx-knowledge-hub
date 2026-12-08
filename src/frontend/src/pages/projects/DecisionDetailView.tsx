@@ -7,6 +7,7 @@ import type { DecisionDetail } from "../../api/projectTypes";
 import { decisionStatusLabels } from "../../api/projectTypes";
 import { PageHeader, StatusBadge } from "../../components/ProductPrimitives";
 import { usePublishActiveEntity, type ActiveEntitySummary } from "../../layouts/active-entity-context";
+import { useStableHtml } from "../../hooks/useStableHtml";
 
 export type DecisionDetailViewProps = {
   decisionId: string;
@@ -78,6 +79,7 @@ export function DecisionDetailView({ decisionId, canEdit, onBack, onNavigateToPa
   }
 
   const loadedDecision = state.kind === "ready" ? state.decision : null;
+  const decisionHtml = useStableHtml(loadedDecision?.renderedHtml);
   // Context inspector (V2-R5, docs/adr/ADR-029-v2-r5-final-hardening.md — closing a
   // known gap left open since V2-R3: only Service/Project published a summary before
   // this). Called unconditionally, before any early return, so the rules of hooks
@@ -227,7 +229,7 @@ export function DecisionDetailView({ decisionId, canEdit, onBack, onNavigateToPa
         </div>
         {/* Server-sanitized HTML only (docs/11-markdown-and-linking.md), same as the
             ordinary Knowledge page view — an ADR is a Page under the hood. */}
-        <article className="page-content prose-compact" dangerouslySetInnerHTML={{ __html: decision.renderedHtml }} />
+        <article className="page-content prose-compact" dangerouslySetInnerHTML={decisionHtml} />
       </section>
     </main>
   );

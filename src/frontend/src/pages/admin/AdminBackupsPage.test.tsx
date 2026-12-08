@@ -33,7 +33,7 @@ describe("AdminBackupsPage", () => {
     render(<QueryProvider><MemoryRouter><AdminBackupsPage /></MemoryRouter></QueryProvider>);
 
     expect(await screen.findByText("dagelijks om 02:00 UTC")).toBeInTheDocument();
-    expect(screen.getByText("Geen hubplanning geregistreerd")).toBeInTheDocument();
+    expect(screen.getByText("Geen hubplanning actief")).toBeInTheDocument();
     expect(screen.getByText("Verwacht uiterlijk").parentElement).toHaveTextContent(/3.*2026/);
     expect(screen.getByText(/laatst volledig hersteld en geverifieerd/)).toBeInTheDocument();
     expect(screen.getByText(/Integriteit: 2.*2026/)).toBeInTheDocument();
@@ -42,6 +42,43 @@ describe("AdminBackupsPage", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/v1/admin/backups/backup-42/protection", expect.objectContaining({ method: "PUT" })));
     expect(await screen.findByText("Back-upbescherming bijgewerkt.")).toHaveAttribute("role", "status");
     expect(await screen.findByText("Beschermd")).toBeInTheDocument();
+  });
+
+  function renderWithStatus(status: Record<string, unknown>) {
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const url = requestUrl(input);
+      if (url === "/api/v1/admin/backups") return jsonResponse({ items: [backup()] });
+      if (url === "/api/v1/admin/backups/status") return jsonResponse({ ...backupStatus, ...status });
+      throw new Error(`Unexpected request: ${url}`);
+    }));
+    render(<QueryProvider><MemoryRouter><AdminBackupsPage /></MemoryRouter></QueryProvider>);
+  }
+
+  it("shows the internal planner as authority with its next run and the current interval's job", async () => {
+    renderWithStatus({
+      scheduleAuthority: "Application", schedulerState: "Active", scheduleDescription: "Elke 24 uur wordt een back-up ingepland.",
+      nextScheduledRun: "2026-10-03T00:00:00Z", currentIntervalJobStatus: "Succeeded",
+    });
+
+    expect(await screen.findByText("Interne planning van de hub")).toBeInTheDocument();
+    expect(screen.getByText("Elke 24 uur wordt een back-up ingepland.")).toBeInTheDocument();
+    expect(screen.getByText("Taak voor dit interval").parentElement).toHaveTextContent("Geslaagd");
+    expect(screen.getByText("Volgende door de hub geplande run").parentElement).toHaveTextContent(/3.*2026/);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("does not hide a failed newer attempt behind older green evidence", async () => {
+    renderWithStatus({ state: "Failing", lastFailedBackupAt: "2026-10-03T02:05:00Z" });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("De laatste back-uppoging is mislukt");
+    expect(screen.getByText(/Status: Laatste poging mislukt/)).toBeInTheDocument();
+  });
+
+  it("explains why an enabled planner cannot run", async () => {
+    renderWithStatus({ schedulerState: "ActorNotAdministrator", schedulerMessage: "Het ingestelde account is geen actieve beheerder meer; de planning is gestopt." });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("geen actieve beheerder meer");
+    expect(screen.getByText("Geen hubplanning actief")).toBeInTheDocument();
   });
 });
 

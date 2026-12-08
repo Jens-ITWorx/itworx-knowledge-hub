@@ -7,9 +7,11 @@ using ItWorx.KnowledgeHub.Domain.Ingestion;
 using ItWorx.KnowledgeHub.Domain.Jobs;
 using ItWorx.KnowledgeHub.Domain.Knowledge;
 using ItWorx.KnowledgeHub.Domain.Migration;
+using ItWorx.KnowledgeHub.Domain.PersonalKnowledge;
 using ItWorx.KnowledgeHub.Domain.Platform;
 using ItWorx.KnowledgeHub.Domain.Projects;
 using ItWorx.KnowledgeHub.Domain.Runbooks;
+using ItWorx.KnowledgeHub.Domain.Sources;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -48,6 +50,24 @@ public sealed class KnowledgeHubDbContext(DbContextOptions<KnowledgeHubDbContext
     public DbSet<PageRevision> PageRevisions => Set<PageRevision>();
 
     public DbSet<Draft> Drafts => Set<Draft>();
+
+    public DbSet<PersonalFavorites> PersonalFavorites => Set<PersonalFavorites>();
+
+    public DbSet<FavoritePage> FavoritePages => Set<FavoritePage>();
+
+    public DbSet<TagOperation> TagOperations => Set<TagOperation>();
+
+    public DbSet<TagOperationItem> TagOperationItems => Set<TagOperationItem>();
+
+    public DbSet<BranchOperation> BranchOperations => Set<BranchOperation>();
+
+    public DbSet<BranchOperationItem> BranchOperationItems => Set<BranchOperationItem>();
+
+    public DbSet<GitDocumentSource> GitDocumentSources => Set<GitDocumentSource>();
+
+    public DbSet<GitDocumentLink> GitDocumentLinks => Set<GitDocumentLink>();
+
+    public DbSet<RecentPageVisit> RecentPageVisits => Set<RecentPageVisit>();
 
     public DbSet<PageLink> PageLinks => Set<PageLink>();
 

@@ -1505,8 +1505,8 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                         .HasColumnName("type");
 
                     b.Property<long>("Version")
-                        .ValueGeneratedOnAdd()
                         .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
                         .HasDefaultValue(1L)
                         .HasColumnName("version");
@@ -1590,6 +1590,119 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_background_job_items_queue");
 
                     b.ToTable("background_job_items", (string)null);
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.BranchOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AffectedPageCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("affected_page_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
+                    b.PrimitiveCollection<string[]>("LabelsValue")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("labels");
+
+                    b.Property<Guid>("RootPageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_page_id");
+
+                    b.Property<string>("RootTitle")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("root_title");
+
+                    b.Property<int>("SkippedPageCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("skipped_page_count");
+
+                    b.Property<short?>("TargetStatus")
+                        .HasColumnType("smallint")
+                        .HasColumnName("target_status");
+
+                    b.Property<DateTimeOffset?>("UndoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("undone_at");
+
+                    b.Property<Guid?>("UndoneBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("undone_by");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_branch_operations");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_branch_operations_created_by");
+
+                    b.HasIndex("UndoneBy")
+                        .HasDatabaseName("ix_branch_operations_undone_by");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_branch_operations_workspace_id_created_at");
+
+                    b.ToTable("branch_operations", (string)null);
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.BranchOperationItem", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.Property<long?>("RevisionAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision_after");
+
+                    b.Property<short?>("StatusAfter")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status_after");
+
+                    b.Property<short>("StatusBefore")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status_before");
+
+                    b.PrimitiveCollection<string[]>("TagsAfterValue")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags_after");
+
+                    b.PrimitiveCollection<string[]>("TagsBeforeValue")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags_before");
+
+                    b.HasKey("OperationId", "PageId")
+                        .HasName("pk_branch_operation_items");
+
+                    b.HasIndex("PageId")
+                        .HasDatabaseName("ix_branch_operation_items_page_id");
+
+                    b.ToTable("branch_operation_items", (string)null);
                 });
 
             modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.Draft", b =>
@@ -1722,6 +1835,18 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("PurgeAfter")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("purge_after");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<long?>("ReviewedRevisionNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reviewed_revision_number");
 
                     b.Property<string>("SlugValue")
                         .IsRequired()
@@ -1978,6 +2103,94 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                     b.ToTable("page_revisions", (string)null);
                 });
 
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.TagOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AffectedPageCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("affected_page_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
+                    b.PrimitiveCollection<string[]>("SourceTagsValue")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("source_tags");
+
+                    b.Property<string>("TargetTag")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("target_tag");
+
+                    b.Property<DateTimeOffset?>("UndoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("undone_at");
+
+                    b.Property<Guid?>("UndoneBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("undone_by");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tag_operations");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_tag_operations_created_by");
+
+                    b.HasIndex("UndoneBy")
+                        .HasDatabaseName("ix_tag_operations_undone_by");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_tag_operations_workspace_id_created_at");
+
+                    b.ToTable("tag_operations", (string)null);
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.TagOperationItem", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.PrimitiveCollection<string[]>("TagsAfterValue")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags_after");
+
+                    b.PrimitiveCollection<string[]>("TagsBeforeValue")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags_before");
+
+                    b.HasKey("OperationId", "PageId")
+                        .HasName("pk_tag_operation_items");
+
+                    b.HasIndex("PageId")
+                        .HasDatabaseName("ix_tag_operation_items_page_id");
+
+                    b.ToTable("tag_operation_items", (string)null);
+                });
+
             modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Migration.ImportItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2151,6 +2364,95 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                     b.ToTable("import_provenance", (string)null);
                 });
 
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.PersonalKnowledge.FavoritePage", b =>
+                {
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.Property<DateTimeOffset>("FavoritedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("favorited_at");
+
+                    b.HasKey("WorkspaceId", "UserId", "PageId")
+                        .HasName("pk_favorite_pages");
+
+                    b.HasIndex("PageId")
+                        .HasDatabaseName("ix_favorite_pages_page_id");
+
+                    b.ToTable("favorite_pages", (string)null);
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.PersonalKnowledge.PersonalFavorites", b =>
+                {
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("WorkspaceId", "UserId")
+                        .HasName("pk_personal_favorites");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_personal_favorites_user_id");
+
+                    b.ToTable("personal_favorites", (string)null);
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.PersonalKnowledge.RecentPageVisit", b =>
+                {
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.Property<DateTimeOffset>("VisitedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("visited_at");
+
+                    b.HasKey("WorkspaceId", "UserId", "PageId")
+                        .HasName("pk_recent_page_visits");
+
+                    b.HasIndex("PageId")
+                        .HasDatabaseName("ix_recent_page_visits_page_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_recent_page_visits_user_id");
+
+                    b.HasIndex("WorkspaceId", "UserId", "VisitedAt", "PageId")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("ix_recent_page_visits_workspace_id_user_id_visited_at_page_id");
+
+                    b.ToTable("recent_page_visits", (string)null);
+                });
+
             modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Platform.PlatformSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2298,6 +2600,10 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("hidden_dashboard_widgets");
+
+                    b.Property<int>("KnowledgeTreeWidth")
+                        .HasColumnType("integer")
+                        .HasColumnName("knowledge_tree_width");
 
                     b.PrimitiveCollection<string[]>("NavigationOrder")
                         .IsRequired()
@@ -2814,6 +3120,159 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_data_sources_workspace_id_source_key");
 
                     b.ToTable("data_sources", (string)null);
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Sources.GitDocumentLink", b =>
+                {
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("Path")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("path");
+
+                    b.Property<string>("BlobSha")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("blob_sha");
+
+                    b.Property<string>("CommitSha")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("commit_sha");
+
+                    b.Property<string>("ManagedHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("managed_hash");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("SourceId", "Path")
+                        .HasName("pk_git_document_links");
+
+                    b.HasIndex("PageId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_git_document_links_page_id");
+
+                    b.ToTable("git_document_links", (string)null);
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Sources.GitDocumentSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Branch")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("branch");
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("integer")
+                        .HasColumnName("consecutive_failures");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.PrimitiveCollection<string[]>("IncludePathsValue")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("include_paths");
+
+                    b.Property<string>("LastBranch")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_branch");
+
+                    b.Property<string>("LastCommitSha")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("last_commit_sha");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("last_error_code");
+
+                    b.Property<string>("LastResultJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("last_result_json");
+
+                    b.Property<string>("LastStatus")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("last_status");
+
+                    b.Property<DateTimeOffset?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<string>("Repository")
+                        .IsRequired()
+                        .HasMaxLength(201)
+                        .HasColumnType("character varying(201)")
+                        .HasColumnName("repository");
+
+                    b.Property<Guid?>("RootPageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_page_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_git_document_sources");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_git_document_sources_created_by");
+
+                    b.HasIndex("RootPageId")
+                        .HasDatabaseName("ix_git_document_sources_root_page_id");
+
+                    b.HasIndex("WorkspaceId", "Repository")
+                        .IsUnique()
+                        .HasDatabaseName("ix_git_document_sources_workspace_id_repository");
+
+                    b.ToTable("git_document_sources", (string)null);
                 });
 
             modelBuilder.Entity("ItWorx.KnowledgeHub.Infrastructure.Persistence.ApplicationUser", b =>
@@ -3616,6 +4075,144 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_background_job_items_pages_page_id");
                 });
 
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.BranchOperation", b =>
+                {
+                    b.HasOne("ItWorx.KnowledgeHub.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_branch_operations_users_created_by");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UndoneBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_branch_operations_users_undone_by");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Identity.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_branch_operations_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.BranchOperationItem", b =>
+                {
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Knowledge.BranchOperation", null)
+                        .WithMany("Items")
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_branch_operation_items_branch_operations_operation_id");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Knowledge.Page", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_branch_operation_items_pages_page_id");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.TagOperation", b =>
+                {
+                    b.HasOne("ItWorx.KnowledgeHub.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tag_operations_users_created_by");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UndoneBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tag_operations_users_undone_by");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Identity.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tag_operations_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.TagOperationItem", b =>
+                {
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Knowledge.TagOperation", null)
+                        .WithMany("Items")
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tag_operation_items_tag_operations_operation_id");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Knowledge.Page", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tag_operation_items_pages_page_id");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.PersonalKnowledge.FavoritePage", b =>
+                {
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Knowledge.Page", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_favorite_pages_pages_page_id");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.PersonalKnowledge.PersonalFavorites", null)
+                        .WithMany("Items")
+                        .HasForeignKey("WorkspaceId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_favorite_pages_personal_favorites_workspace_id_user_id");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.PersonalKnowledge.PersonalFavorites", b =>
+                {
+                    b.HasOne("ItWorx.KnowledgeHub.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_personal_favorites_users_user_id");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Identity.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_personal_favorites_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.PersonalKnowledge.RecentPageVisit", b =>
+                {
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Knowledge.Page", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recent_page_visits_pages_page_id");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recent_page_visits_users_user_id");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Identity.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recent_page_visits_workspaces_workspace_id");
+                });
+
             modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Platform.UserPreferences", b =>
                 {
                     b.HasOne("ItWorx.KnowledgeHub.Infrastructure.Persistence.ApplicationUser", null)
@@ -3650,6 +4247,46 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_data_sources_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Sources.GitDocumentLink", b =>
+                {
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Knowledge.Page", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_git_document_links_pages_page_id");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Sources.GitDocumentSource", null)
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_git_document_links_git_document_sources_source_id");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Sources.GitDocumentSource", b =>
+                {
+                    b.HasOne("ItWorx.KnowledgeHub.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_git_document_sources_users_created_by");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Knowledge.Page", null)
+                        .WithMany()
+                        .HasForeignKey("RootPageId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_git_document_sources_pages_root_page_id");
+
+                    b.HasOne("ItWorx.KnowledgeHub.Domain.Identity.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_git_document_sources_workspaces_workspace_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -3687,6 +4324,21 @@ namespace ItWorx.KnowledgeHub.Infrastructure.Persistence.Migrations
                     b.Navigation("Revisions");
 
                     b.Navigation("Sources");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.BranchOperation", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.Knowledge.TagOperation", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("ItWorx.KnowledgeHub.Domain.PersonalKnowledge.PersonalFavorites", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

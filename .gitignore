@@ -53,11 +53,6 @@ test-results/
 blob-report/
 coverage-final.json
 
-# Agent-local state and private operational memory
-/.claude/agent-memory/
-.claude/settings.local.json
-CLAUDE.local.md
-
 # IDE and OS
 .vs/
 .vscode/*

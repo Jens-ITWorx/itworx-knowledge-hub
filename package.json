@@ -19,6 +19,7 @@
     "dev:web": "pnpm --filter @itworx/knowledge-hub-web dev",
     "test:web": "pnpm --filter @itworx/knowledge-hub-web test",
     "test:knowledge-ingestion": "node --test tools/knowledge-ingestion/tests/*.test.mjs",
+    "test:server-document-intake": "node --test tools/server-document-intake/tests/*.test.mjs",
     "test:e2e": "pnpm --filter @itworx/knowledge-hub-e2e test"
   },
   "devDependencies": {

@@ -54,22 +54,68 @@ public sealed class QueueBackgroundJobUseCase(
         return await EnqueueAsync(job, null, null, cancellationToken);
     }
 
+    /// <summary>Queues the backup for one planner interval (M10 L11). The key is the
+    /// interval slot, so the durable unique index allows exactly one job per interval.
+    /// Recorded as a system action on behalf of the configured administrator.</summary>
+    public async Task<EnqueueJobResult> QueueScheduledBackupAsync(
+        Guid workspaceId,
+        Guid actorId,
+        string slotKey,
+        DateTimeOffset slotStart,
+        int intervalHours,
+        CancellationToken cancellationToken)
+    {
+        if (!TryValidateKey(slotKey))
+            throw new ArgumentException("Ongeldige planningssleutel.");
+
+        var payload = JsonSerializer.Serialize(new { scheduledSlot = slotStart, intervalHours }, PayloadOptions);
+        var job = Create(workspaceId, actorId, BackgroundJobType.Backup, payload, slotKey, slotKey, total: 1);
+        return await EnqueueAsync(job, null, null, cancellationToken, AuditActorKind.System, "scheduler",
+            $"Geplande back-up voor het interval vanaf {slotStart:u} toegevoegd aan de wachtrij (elke {intervalHours} uur).");
+    }
+
+    /// <summary>Queues a sync of one Gitea document source (M13). Scheduled syncs use the
+    /// interval slot as key, so the durable unique index allows one per interval.</summary>
+    public async Task<EnqueueJobResult> QueueGitDocumentSyncAsync(
+        Guid workspaceId,
+        Guid actorId,
+        Guid sourceId,
+        string idempotencyKey,
+        string? correlationId,
+        bool scheduled,
+        CancellationToken cancellationToken)
+    {
+        if (sourceId == Guid.Empty || !TryValidateKey(idempotencyKey))
+            throw new ArgumentException("Ongeldige Gitea-synchronisatietaak.");
+
+        var payload = JsonSerializer.Serialize(new { sourceId, scheduled }, PayloadOptions);
+        var job = Create(workspaceId, actorId, BackgroundJobType.GitDocumentSync, payload, idempotencyKey, correlationId, total: 1);
+        return scheduled
+            ? await EnqueueAsync(job, null, null, cancellationToken, AuditActorKind.System, "scheduler", "Geplande Gitea-synchronisatie toegevoegd aan de wachtrij.")
+            : await EnqueueAsync(job, null, null, cancellationToken);
+    }
+
+    public static string HashKey(string idempotencyKey) => Hash(idempotencyKey.Trim());
+
     private Task<EnqueueJobResult> EnqueueAsync(
         BackgroundJob job,
         Guid? rootPageId,
         string? tag,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        AuditActorKind actorKind = AuditActorKind.User,
+        string source = "web",
+        string? summary = null) =>
         jobs.EnqueueAsync(
             job, rootPageId, tag, options.MaxCoursePages,
             new BackgroundJobQueueLimits(options.MaxPendingPerWorkspace, options.MaxPendingPerActor, options.MaxCreatedPerDay),
             new AuditEventRecord(
-                AuditActorKind.User,
+                actorKind,
                 job.ActorId,
-                Source: "web",
+                Source: source,
                 Action: "job.queued",
                 TargetType: "background_job",
                 TargetId: job.Id.ToString("D"),
-                Summary: $"Achtergrondtaak '{job.Type}' toegevoegd aan de wachtrij.",
+                Summary: summary ?? $"Achtergrondtaak '{job.Type}' toegevoegd aan de wachtrij.",
                 job.CorrelationId,
                 job.CreatedAt),
             cancellationToken);

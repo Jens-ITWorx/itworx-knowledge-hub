@@ -194,6 +194,42 @@ public sealed partial class JobWorker(
 
         if (job.Type == BackgroundJobType.CourseTagging)
             await ExecuteCourseTaggingAsync(services, job, leaseToken, operationToken);
+
+        if (job.Type == BackgroundJobType.GitDocumentSync)
+            await ExecuteGitDocumentSyncAsync(services, job, leaseToken, operationToken);
+    }
+
+    /// <summary>One Gitea source per job (M13). A failed sync is a completed job with a
+    /// failure result: the source records the error and the next interval tries again,
+    /// so the queue's own retries are not spent on an unreachable Gitea.</summary>
+    private async Task ExecuteGitDocumentSyncAsync(
+        IServiceProvider services,
+        BackgroundJob job,
+        Guid leaseToken,
+        CancellationToken operationToken)
+    {
+        using var payload = JsonDocument.Parse(job.PayloadJson);
+        var sourceId = payload.RootElement.GetProperty("sourceId").GetGuid();
+        var jobs = services.GetRequiredService<IBackgroundJobRepository>();
+        var sync = services.GetRequiredService<ItWorx.KnowledgeHub.Application.Sources.UseCases.SyncGitDocumentSourceUseCase>();
+        var result = await sync.ExecuteAsync(job.WorkspaceId, sourceId, job.ActorId, job.CorrelationId, operationToken);
+        await jobs.RecordJobOutcomeAsync(
+            job.Id, leaseToken,
+            result.Status == Domain.Sources.GitSyncStatus.Failed ? BackgroundJobItemState.Failed : BackgroundJobItemState.Succeeded,
+            result.ErrorCode, null, operationToken);
+        await jobs.CompleteLeasedJobAsync(job.Id, leaseToken, JsonSerializer.Serialize(new
+        {
+            sourceId,
+            status = result.Status.ToString(),
+            errorCode = result.ErrorCode,
+            commit = result.CommitSha,
+            created = result.Created,
+            updated = result.Updated,
+            unchanged = result.Unchanged,
+            conflicts = result.Conflicts,
+            removed = result.Removed,
+            skipped = result.Skipped
+        }), timeProvider.GetUtcNow(), operationToken);
     }
 
     private async Task ExecuteBackupAsync(

@@ -7,6 +7,8 @@ export type DensityPreference = "comfortable" | "compact";
  * (docs/adr/ADR-030-oux-catalog-trust-and-density.md, decision 4). */
 export type CatalogViewPreference = "list" | "grid";
 
+export const KnowledgeTreeWidthBounds = { minimum: 260, maximum: 500, default: 340 } as const;
+
 export type PreferenceValues = {
   theme: ThemePreference;
   density: DensityPreference;
@@ -19,6 +21,8 @@ export type PreferenceValues = {
   catalogView: CatalogViewPreference;
   contextPanelWidth: number;
   navigationWidth: number;
+  /** Desktop width of the knowledge document tree, 260–500 px (M10 L06). */
+  knowledgeTreeWidth: number;
 };
 
 export type PreferencesSyncStatus = "local" | "loading" | "synced" | "saving" | "conflict" | "offline";
@@ -42,6 +46,7 @@ export type Preferences = PreferenceValues & {
   setCatalogView: (view: CatalogViewPreference) => void;
   setContextPanelWidth: (width: number) => void;
   setNavigationWidth: (width: number) => void;
+  setKnowledgeTreeWidth: (width: number) => void;
   syncStatus: PreferencesSyncStatus;
   reloadServerPreferences: () => void;
   retryPreferenceSync: () => void;

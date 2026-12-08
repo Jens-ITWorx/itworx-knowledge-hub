@@ -29,7 +29,7 @@ public sealed class SynchronizeInfrastructureInventoryUseCase(
     {
         using var measurement = metrics?.Start("inventory");
         var now = timeProvider.GetUtcNow();
-        if (command.Snapshot.CapturedAt > now || command.CorrelationId?.Length > 100 || command.CorrelationId?.Any(char.IsControl) == true)
+        if (command.Snapshot.CapturedAt > now + ItWorx.KnowledgeHub.Domain.Infrastructure.InventorySnapshot.MaxClockSkew || command.CorrelationId?.Length > 100 || command.CorrelationId?.Any(char.IsControl) == true)
             return OperationResultValue.Failure<InventorySyncResult>(OperationStatus.ValidationFailed, ["Ongeldige observatietijd of correlatie."]);
         if (string.IsNullOrWhiteSpace(command.Snapshot.SourceKey)
             || string.IsNullOrWhiteSpace(command.Snapshot.SourceHash))
@@ -77,7 +77,7 @@ public sealed class SynchronizeInfrastructureInventoryUseCase(
                 throw new InvalidOperationException("Inventaris verwerkt; de bronregistratie is inmiddels gewijzigd.");
             if (!result.AlreadyImported || source.DataObservedAt is null)
             {
-                source.Observe(true, command.Snapshot.Services.Count, null, command.CorrelationId, now, command.Snapshot.CapturedAt);
+                source.Observe(true, command.Snapshot.Services.Count, null, command.CorrelationId, now, NotAfter(command.Snapshot.CapturedAt, now));
                 if (!await sources.SaveAsync(null, cancellationToken))
                 {
                     // A competing import can still win the registration/update race
@@ -88,8 +88,9 @@ public sealed class SynchronizeInfrastructureInventoryUseCase(
                         throw new InvalidOperationException("Inventaris verwerkt; bronregistratie gewijzigd. Dezelfde snapshot kan veilig opnieuw worden aangeboden.");
                     if (persisted.DataObservedAt is null || persisted.DataObservedAt < command.Snapshot.CapturedAt)
                     {
+                        var observedAt = timeProvider.GetUtcNow();
                         persisted.Observe(true, command.Snapshot.Services.Count, null, command.CorrelationId,
-                            timeProvider.GetUtcNow(), command.Snapshot.CapturedAt);
+                            observedAt, NotAfter(command.Snapshot.CapturedAt, observedAt));
                         if (!await sources.SaveAsync(null, cancellationToken))
                         {
                             persisted = await sources.FindByKeyAsync(command.WorkspaceId, "inventory:default", cancellationToken);
@@ -120,4 +121,9 @@ public sealed class SynchronizeInfrastructureInventoryUseCase(
         var seen = new HashSet<string>(StringComparer.Ordinal);
         return keys.Any(key => string.IsNullOrWhiteSpace(key) || !seen.Add(key.Trim()));
     }
+
+    /// <summary>A capture accepted within <see cref="ItWorx.KnowledgeHub.Domain.Infrastructure.InventorySnapshot.MaxClockSkew"/>
+    /// can be slightly ahead of the server clock; the source's data time never lies after
+    /// its own observation time, so it is capped there. The snapshot keeps the original.</summary>
+    private static DateTimeOffset NotAfter(DateTimeOffset value, DateTimeOffset limit) => value > limit ? limit : value;
 }

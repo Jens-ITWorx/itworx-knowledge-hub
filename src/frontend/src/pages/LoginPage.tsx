@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { apiPost, ApiError } from "../api/client";
+import { externalLoginHref, externalSignInMessage, getExternalLoginProviders, type ExternalLoginProvider } from "../api/externalLogin";
 import type { SessionResponse } from "../api/types";
 import { useSession } from "../auth/session-context";
 import { AuthShell } from "../components/AuthShell";
@@ -34,6 +35,30 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const [providers, setProviders] = useState<ExternalLoginProvider[]>([]);
+  // Captured once: the server appends ?extern=<code> after a failed provider sign-in.
+  const [externalCode] = useState(() => new URLSearchParams(window.location.search).get("extern"));
+
+  useEffect(() => {
+    if (externalCode) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("extern");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [externalCode]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getExternalLoginProviders(controller.signal)
+      .then(setProviders)
+      .catch(() => setProviders([]));
+    return () => controller.abort();
+  }, []);
+
+  const externalError = externalCode && mode === "signin" && !error
+    ? externalSignInMessage(`?extern=${encodeURIComponent(externalCode)}`, providers[0]?.displayName)
+    : null;
 
   const [recoveryToken, setRecoveryToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -112,9 +137,9 @@ export function LoginPage() {
           <p className="eyebrow">ItWorx Knowledge Hub</p>
           <h1 id={headingId}>{mode === "signin" ? "Aanmelden" : "Herstelcode gebruiken"}</h1>
 
-          {error && (
+          {(error ?? externalError) && (
             <div className="form-error-summary" role="alert">
-              {error}
+              {error ?? externalError}
             </div>
           )}
           {notice && (
@@ -125,6 +150,16 @@ export function LoginPage() {
 
           {mode === "signin" ? (
             <>
+              {providers.length > 0 && (
+                <div className="external-login">
+                  {providers.map((provider) => (
+                    <a key={provider.id} className="secondary-action external-login-button" href={externalLoginHref(provider, window.location)}>
+                      Aanmelden met {provider.displayName}
+                    </a>
+                  ))}
+                  <p className="external-login-divider">of met uw e-mailadres</p>
+                </div>
+              )}
               <form onSubmit={(event) => { void handleSubmit(event); }} aria-labelledby={headingId} noValidate>
                 <div className="field">
                   <label htmlFor={emailId}>E-mailadres</label>

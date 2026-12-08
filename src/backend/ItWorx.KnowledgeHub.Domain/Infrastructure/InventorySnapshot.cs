@@ -46,6 +46,13 @@ public sealed class InventorySnapshot
 
     public int ServiceCount { get; private set; }
 
+    /// <summary>
+    /// How far a collector's capture time may lie ahead of the server clock. Collectors
+    /// on another host or VM routinely differ by a fraction of a second up to a few
+    /// seconds; anything beyond this is treated as a wrong clock and rejected.
+    /// </summary>
+    public static readonly TimeSpan MaxClockSkew = TimeSpan.FromMinutes(5);
+
     public static InventorySnapshot Create(
         Guid workspaceId,
         string sourceKey,
@@ -58,7 +65,7 @@ public sealed class InventorySnapshot
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceHash);
 
-        if (capturedAt > importedAt.AddMinutes(5))
+        if (capturedAt > importedAt + MaxClockSkew)
         {
             throw new ArgumentOutOfRangeException(nameof(capturedAt), "Capture time cannot be in the future.");
         }

@@ -69,6 +69,22 @@ strings or attachment bytes.
 
 Use explicit redaction and tests for sensitive property names.
 
+### Request timing
+
+Implemented 2026-11-17 (ADR-046). Each `/api` request writes one line from
+`RequestTimingMiddleware`: `HTTP {Method} {Route} {StatusCode} in {ElapsedMilliseconds} ms`.
+
+- Event 4100 is Information. Event 4101 is a Warning for requests of one second or longer.
+- `Route` is the endpoint template (for example `/api/v1/pages/{pageId:guid}`), never the
+  concrete path or query string.
+- Static files and the SPA page are not logged.
+
+To find slow routes on Tower:
+
+```text
+docker logs --since 24h itworx-knowledge-hub-app-1 | grep '"EventId":410'
+```
+
 ## Audit vs logs
 
 - Diagnostic logs help operate and debug.

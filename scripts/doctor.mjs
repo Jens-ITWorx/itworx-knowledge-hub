@@ -8,8 +8,7 @@ import { capture, commandExists, run } from "./lib/exec.mjs";
 
 const root = process.cwd();
 const requiredRootFiles = [
-  "CLAUDE.md",
-  "product/milestones.json",
+  "global.json",
   "ItWorx.KnowledgeHub.slnx",
   "src/frontend/package.json"
 ];

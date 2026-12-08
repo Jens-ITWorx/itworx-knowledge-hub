@@ -39,6 +39,18 @@ export type PageDetail = {
   publishedAt: string | null;
   trashedAt: string | null;
   eTag: string;
+  /** Content review metadata (M10 L08); null or absent when never reviewed. */
+  review?: PageReviewInfo | null;
+  /** Present when the page is mirrored from Gitea (M13): title and source part are read-only here. */
+  origin?: PageOriginInfo | null;
+};
+
+export type PageReviewInfo = {
+  reviewedBy: string;
+  reviewedByName: string | null;
+  reviewedAt: string;
+  reviewedRevisionNumber: number;
+  isCurrent: boolean;
 };
 
 export type CreatePageRequest = {
@@ -191,4 +203,13 @@ export const documentStatusLabels: Record<string, string> = {
   NeedsReview: "Te herzien",
   Deprecated: "Verouderd",
   Archived: "Gearchiveerd"
+};
+
+export type PageOriginInfo = {
+  kind: "gitea";
+  repository: string;
+  path: string;
+  commitSha: string;
+  state: "Synced" | "Conflict" | "AcceptSource";
+  webUrl: string | null;
 };

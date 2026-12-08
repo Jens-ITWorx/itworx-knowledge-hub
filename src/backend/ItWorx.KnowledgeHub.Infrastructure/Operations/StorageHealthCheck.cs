@@ -41,8 +41,7 @@ public sealed class StorageHealthCheck(IConfiguration configuration) : IHealthCh
             {
                 // The configuration key name is safe to report (it never contains a
                 // real filesystem path); the exception message is intentionally
-                // discarded to avoid leaking a private host path in the response
-                // (CLAUDE.md API rules: "Do not leak private filesystem paths").
+                // discarded to avoid leaking a private host path in the response.
                 return Task.FromResult(HealthCheckResult.Unhealthy($"Opslag niet beschrijfbaar: {key}."));
             }
         }

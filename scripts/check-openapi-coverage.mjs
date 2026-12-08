@@ -4,7 +4,7 @@
 // fails when a route actually registered by an ASP.NET Minimal API endpoint file under
 // src/backend/ItWorx.KnowledgeHub.Api/Endpoints does not appear in
 // docs/api/openapi.yaml. This is what makes "the API must be reliably usable by a
-// future separate MCP server" (CLAUDE.md) an enforced property, not an aspiration —
+// future separate MCP server" an enforced property, not an aspiration —
 // a route can no longer silently ship undocumented.
 //
 // Deliberately a source-scan, not a live-server introspection: it runs with no

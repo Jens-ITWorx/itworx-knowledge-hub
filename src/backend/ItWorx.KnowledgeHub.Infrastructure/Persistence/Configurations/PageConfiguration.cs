@@ -24,6 +24,9 @@ public sealed class PageConfiguration : IEntityTypeConfiguration<Page>
         builder.Property(page => page.SlugValue).HasColumnName("slug").HasMaxLength(PageSlug.MaximumLength).IsRequired();
         builder.Property(page => page.Markdown).IsRequired();
         builder.Property(page => page.DocumentType).HasConversion<short>().IsRequired();
+        // M10 L08 content review metadata; all nullable, so existing pages migrate as
+        // never reviewed rather than with a false review claim.
+        builder.Ignore(page => page.IsReviewCurrent);
         builder.Property(page => page.DocumentStatus).HasConversion<short>().IsRequired();
         builder.Property(page => page.CurrentRevisionNumber).IsRequired();
         builder.Property(page => page.ContentHash).HasMaxLength(64).IsRequired();

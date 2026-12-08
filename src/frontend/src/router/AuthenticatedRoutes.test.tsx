@@ -182,14 +182,17 @@ describe("authenticated routing", () => {
     const knowledgeLink = screen.getByRole("link", { name: "Kennisbank" });
     expect(knowledgeLink).toHaveAttribute("href", "/knowledge");
     await userEvent.setup().click(knowledgeLink);
-    expect(await screen.findByRole("heading", { name: "Kennisbank", level: 1 })).toBeInTheDocument();
+    // Like the route above, /knowledge is lazily loaded. Its heading needs no data, so
+    // the only wait is the first module transform, which can exceed the 1 s default
+    // when the whole suite runs in parallel. Use the same budget as the route above.
+    expect(await screen.findByRole("heading", { name: "Kennisbank", level: 1 }, { timeout: 15000 })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Intake" })).not.toBeInTheDocument();
     unmount();
 
     window.history.replaceState({}, "", "/knowledge/intake");
     renderRoutes(enabledSession);
     expect(screen.getByRole("link", { name: "Intake" })).toHaveAttribute("href", "/knowledge/intake");
-    expect(await screen.findByRole("heading", { name: "Intakewachtrij" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Intakewachtrij" }, { timeout: 15000 })).toBeInTheDocument();
 
     act(() => {
       window.history.pushState({}, "", "/knowledge/intake/proposal-1");

@@ -69,11 +69,18 @@ function createIdempotencyKey() { return globalThis.crypto?.randomUUID?.() ?? `b
 function BackupStatus({ status }: { status: BackupStatusResponse }) {
   return <section className="surface-panel admin-section admin-backup-status" aria-labelledby="backup-status-title">
     <h2 id="backup-status-title">Back-upstatus en herstelvertrouwen</h2>
+    {status.state === "Failing" && (
+      <p role="alert" className="form-error-summary">De laatste back-uppoging is mislukt{status.lastFailedBackupAt ? ` (${formatDate(status.lastFailedBackupAt)})` : ""}, na de laatste geslaagde back-up. Bekijk de taak onder Taken en start zo nodig handmatig een nieuwe back-up.</p>
+    )}
+    {status.schedulerState && status.schedulerState !== "Disabled" && status.schedulerState !== "Active" && (
+      <p role="alert" className="form-error-summary">De interne planning is ingeschakeld maar kan niet draaien: {status.schedulerMessage ?? "onbekende reden"}</p>
+    )}
     <p role={status.state === "Current" && status.restoreConfidence === "Verified" ? "status" : "note"} className="context-callout">Status: {backupStateLabel(status.state)} · herstelvertrouwen: {restoreConfidenceLabel(status.restoreConfidence)}{status.lastVerifiedRestoreAt ? ` · laatst volledig hersteld en geverifieerd ${formatDate(status.lastVerifiedRestoreAt)}` : " · geen geregistreerde volledige herstelverificatie"}</p>
     <dl className="definition-list">
-      <div><dt>Plannerbevoegdheid</dt><dd>{status.scheduleAuthority === "External" ? "Extern" : status.scheduleAuthority}</dd></div>
-      <div><dt>Extern schema</dt><dd>{status.scheduleDescription || "Niet gerapporteerd"}</dd></div>
-      <div><dt>Volgende door de hub geplande run</dt><dd>{status.nextScheduledRun ? formatDate(status.nextScheduledRun) : "Geen hubplanning geregistreerd"}</dd></div>
+      <div><dt>Plannerbevoegdheid</dt><dd>{status.scheduleAuthority === "Application" ? "Interne planning van de hub" : "Extern"}</dd></div>
+      <div><dt>{status.scheduleAuthority === "Application" ? "Schema" : "Extern schema"}</dt><dd>{status.scheduleDescription || "Niet gerapporteerd"}</dd></div>
+      <div><dt>Volgende door de hub geplande run</dt><dd>{status.nextScheduledRun ? formatDate(status.nextScheduledRun) : "Geen hubplanning actief"}</dd></div>
+      {status.scheduleAuthority === "Application" && <div><dt>Taak voor dit interval</dt><dd>{jobStatusLabel(status.currentIntervalJobStatus ?? null)}</dd></div>}
       <div><dt>Verwacht uiterlijk</dt><dd>{status.nextExpectedBy ? formatDate(status.nextExpectedBy) : "Onbekend"}</dd></div>
       <div><dt>Laatste succesvolle back-up</dt><dd>{status.lastSuccessfulBackupAt ? formatDate(status.lastSuccessfulBackupAt) : "Geen geregistreerde back-up"}</dd></div>
       <div><dt>Laatste integriteitsverificatie</dt><dd>{status.lastIntegrityVerifiedAt ? formatDate(status.lastIntegrityVerifiedAt) : "Geen verificatie geregistreerd"}</dd></div>
@@ -86,7 +93,18 @@ function BackupStatus({ status }: { status: BackupStatusResponse }) {
 }
 
 function backupStateLabel(state: string) {
-  switch (state) { case "Current": return "Binnen verwachte interval"; case "Stale": return "Achterstallig"; default: return "Onbekend"; }
+  switch (state) { case "Current": return "Binnen verwachte interval"; case "Stale": return "Achterstallig"; case "Failing": return "Laatste poging mislukt"; default: return "Onbekend"; }
+}
+function jobStatusLabel(status: string | null) {
+  switch (status) {
+    case null: return "Nog niet ingepland (volgt bij de volgende controle)";
+    case "Queued": return "In de wachtrij";
+    case "Running": return "Bezig";
+    case "Succeeded": return "Geslaagd";
+    case "Failed": return "Mislukt na herhaalde pogingen";
+    case "Cancelled": return "Geannuleerd";
+    default: return status;
+  }
 }
 function restoreConfidenceLabel(state: string) {
   switch (state) { case "Verified": return "Herstel geverifieerd"; case "Stale": return "Herstelverificatie verouderd"; default: return "Geen recente verificatie"; }

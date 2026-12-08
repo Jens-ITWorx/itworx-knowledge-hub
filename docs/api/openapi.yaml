@@ -30,6 +30,8 @@ tags:
   - name: Workspace
   - name: Ingestion proposals
   - name: Preferences
+  - name: Personal navigation
+    description: Private per-user favourites and recent visits. Cookie session only; never changes page content, tags or revisions.
   - name: DataSources
   - name: Jobs
 security:
@@ -489,6 +491,422 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /auth/external/providers:
+    get:
+      tags: [Auth]
+      operationId: listExternalLoginProviders
+      summary: External sign-in providers the operator enabled (ADR-043)
+      security: []
+      responses:
+        "200":
+          description: Enabled providers; empty when external sign-in is off
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExternalLoginProvidersResponse" } } }
+  /auth/external/{provider}/login:
+    get:
+      tags: [Auth]
+      operationId: startExternalLogin
+      summary: Browser navigation that starts an OpenID Connect sign-in
+      description: "Redirects to the provider (authorization code with PKCE). Afterwards the browser goes to returnUrl on success, or to /?extern=niet-gekoppeld, geweigerd or mislukt. Only an explicitly linked, enabled account can be signed in; nothing is provisioned. A returnUrl that is not a same-site path becomes /."
+      security: []
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [oidc] } }
+        - { name: returnUrl, in: query, required: false, schema: { type: string } }
+      responses:
+        "302": { description: Redirect to the provider }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/external/{provider}/callback:
+    get:
+      tags: [Auth]
+      operationId: externalLoginCallback
+      summary: Provider redirect URI, handled by the OpenID Connect middleware
+      description: "Register {public base URL}/api/v1/auth/external/oidc/callback as redirect URI at the provider. Validates state, nonce, PKCE and the signed ID token, then redirects to the completion route. Failures redirect to /?extern=mislukt, or to /settings?koppeling=mislukt while linking."
+      security: []
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [oidc] } }
+      responses:
+        "302": { description: Redirect to the completion route or to the failure page }
+  /auth/external/{provider}/complete:
+    get:
+      tags: [Auth]
+      operationId: completeExternalLogin
+      summary: Finishes a provider sign-in and starts the cookie session
+      security: []
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [oidc] } }
+        - { name: returnUrl, in: query, required: false, schema: { type: string } }
+      responses:
+        "302": { description: "Redirect to returnUrl, or to /?extern=<code>" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/external/{provider}/link:
+    get:
+      tags: [Auth]
+      operationId: startExternalLoginLink
+      summary: Browser navigation that starts linking the signed-in account
+      description: "Requires the five-minute intent cookie set by POST /me/external-logins/{provider}/link-intent for the same user; without it the browser goes to /settings?koppeling=verlopen."
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [oidc] } }
+      responses:
+        "302": { description: Redirect to the provider, or to settings when the intent is missing }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/external/{provider}/link/complete:
+    get:
+      tags: [Auth]
+      operationId: completeExternalLoginLink
+      summary: Stores the link and returns to settings
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [oidc] } }
+      responses:
+        "302": { description: "Redirect to /settings?koppeling=gelukt, elders-gekoppeld, al-gekoppeld or mislukt" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /me/external-logins:
+    get:
+      tags: [Auth]
+      operationId: listMyExternalLogins
+      summary: The caller's external sign-in links
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: One entry per enabled or still-linked provider
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExternalLoginLinksResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /me/external-logins/{provider}/link-intent:
+    post:
+      tags: [Auth]
+      operationId: createExternalLoginLinkIntent
+      summary: Prepares linking; the browser then navigates to startUrl
+      description: Requires CSRF. Sets an HttpOnly, five-minute intent cookie bound to the caller.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [oidc] } }
+      responses:
+        "200":
+          description: Start URL for the browser
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExternalLoginLinkIntentResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /me/external-logins/{provider}:
+    delete:
+      tags: [Auth]
+      operationId: unlinkMyExternalLogin
+      summary: Removes the caller's link
+      description: Requires CSRF. Ends the caller's other sessions; the current session stays signed in. Also allowed after the operator disabled external sign-in.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [oidc] } }
+      responses:
+        "204": { description: Link removed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /tags:
+    get:
+      tags: [Knowledge curation]
+      operationId: listTags
+      summary: Labels in use with page counts (M12)
+      description: Labels are grouped case-insensitively and shown in the casing used most often. Trashed pages are counted separately.
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: Labels
+          content: { application/json: { schema: { $ref: "#/components/schemas/TagListResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /tags/operations:
+    get:
+      tags: [Knowledge curation]
+      operationId: listTagOperations
+      summary: Recent workspace-wide label operations (Editor or Administrator)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200":
+          description: Newest first
+          content: { application/json: { schema: { $ref: "#/components/schemas/TagOperationListResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Knowledge curation]
+      operationId: applyTagOperation
+      summary: Rename, merge or remove labels on every page (Editor or Administrator)
+      description: "Requires CSRF. Runs in one transaction and records each changed page's labels before and after, so the operation can be undone. Labels are not versioned content: no page revision is created, but each changed page gets a new ETag. Matching is case-insensitive and includes trashed pages."
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TagOperationRequest" } } }
+      responses:
+        "200":
+          description: Applied
+          content: { application/json: { schema: { $ref: "#/components/schemas/TagOperationResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /tags/operations/preview:
+    post:
+      tags: [Knowledge curation]
+      operationId: previewTagOperation
+      summary: Shows how many pages a label operation would change, without changing anything
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TagOperationRequest" } } }
+      responses:
+        "200":
+          description: Preview with up to ten page titles
+          content: { application/json: { schema: { $ref: "#/components/schemas/TagOperationPreviewResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /tags/operations/{operationId}/undo:
+    post:
+      tags: [Knowledge curation]
+      operationId: undoTagOperation
+      summary: Restores the labels each page had before the operation
+      description: Requires CSRF. Pages whose labels changed again afterwards are skipped and counted, never overwritten. An operation can be undone once.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: operationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Undone
+          content: { application/json: { schema: { $ref: "#/components/schemas/UndoTagOperationResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /branch-operations:
+    get:
+      tags: [Knowledge curation]
+      operationId: listBranchOperations
+      summary: Recent operations on a page and its descendants (Editor or Administrator)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200":
+          description: Newest first
+          content: { application/json: { schema: { $ref: "#/components/schemas/BranchOperationListResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Knowledge curation]
+      operationId: applyBranchOperation
+      summary: Sets a status or adds/removes labels on a page and all its non-trashed descendants (Editor or Administrator, ADR-047)
+      description: "Requires CSRF. Runs in one transaction (at most 2000 pages) and records each changed page's state before and after, so the operation can be undone. A status change publishes a new revision per page with a page.updated.v1 outbox event; labels are not versioned, so a label change creates no revision but changes the ETag. Trashed pages and everything below them are left out. Pages already at the label limit are skipped and counted."
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BranchOperationRequest" } } }
+      responses:
+        "200":
+          description: Applied
+          content: { application/json: { schema: { $ref: "#/components/schemas/BranchOperationResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /branch-operations/preview:
+    post:
+      tags: [Knowledge curation]
+      operationId: previewBranchOperation
+      summary: Shows how many pages of a branch an operation would change, without changing anything
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BranchOperationRequest" } } }
+      responses:
+        "200":
+          description: Preview with up to ten page titles, root first
+          content: { application/json: { schema: { $ref: "#/components/schemas/BranchOperationPreviewResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /branch-operations/{operationId}/undo:
+    post:
+      tags: [Knowledge curation]
+      operationId: undoBranchOperation
+      summary: Puts each page back as it was before the operation
+      description: Requires CSRF. A page changed again afterwards (a newer revision for a status change, other labels for a label change) is skipped and counted, never overwritten. A restored status is a new revision. An operation can be undone once.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: operationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Undone
+          content: { application/json: { schema: { $ref: "#/components/schemas/UndoBranchOperationResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /pages/review-summary:
+    get:
+      tags: [Knowledge curation]
+      operationId: getReviewSummary
+      summary: How many pages are never reviewed, changed since review, due or current (M12)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: dueAfterDays, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 3650, default: 180 } }
+      responses:
+        "200":
+          description: Counts of non-trashed pages
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReviewSummaryResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /pages/review-queue:
+    get:
+      tags: [Knowledge curation]
+      operationId: getReviewQueue
+      summary: Pages that need a content check, cursor-paginated (M12)
+      description: "never and outdated are sorted by most recent change; due is sorted by oldest review."
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: state, in: query, required: true, schema: { type: string, enum: [never, outdated, due] } }
+        - { name: dueAfterDays, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 3650, default: 180 } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: One page of results
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReviewQueueResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /admin/git-sources:
+    get:
+      tags: [Admin]
+      operationId: listGitDocumentSources
+      summary: Gitea repositories mirrored read-only into the knowledge base (Administrator, M13)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: Sources with last sync status; configured is false when the server has no Gitea URL and token
+          content: { application/json: { schema: { $ref: "#/components/schemas/GitDocumentSourceListResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Admin]
+      operationId: addGitDocumentSource
+      summary: Links a repository after checking it is readable with the configured token
+      description: Requires CSRF. Path patterns may not start with / or contain .. segments. Repository names are unique per workspace, compared case-insensitively.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CreateGitDocumentSourceRequest" } } }
+      responses:
+        "200":
+          description: Linked
+          content: { application/json: { schema: { $ref: "#/components/schemas/GitDocumentSourceResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { description: Gitea is not configured on the server }
+  /admin/git-sources/{sourceId}:
+    put:
+      tags: [Admin]
+      operationId: configureGitDocumentSource
+      summary: Changes branch, path patterns or enabled state
+      description: Requires CSRF and If-Match with the source eTag.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: sourceId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ConfigureGitDocumentSourceRequest" } } }
+      responses:
+        "200":
+          description: Updated
+          content: { application/json: { schema: { $ref: "#/components/schemas/GitDocumentSourceResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "412": { $ref: "#/components/responses/PreconditionFailed" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /admin/git-sources/{sourceId}/sync:
+    post:
+      tags: [Admin]
+      operationId: syncGitDocumentSource
+      summary: Queues a sync in the durable job queue
+      description: Requires CSRF. One manual sync per source per minute; a repeat within that minute returns the queued job. Only the managed part of mirrored pages is replaced; changes made in the knowledge base become conflicts, never overwritten.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: sourceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "202":
+          description: Queued (or already queued)
+          content: { application/json: { schema: { $ref: "#/components/schemas/GitSyncQueuedResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { description: Gitea is not configured on the server }
+  /admin/git-sources/{sourceId}/issues:
+    get:
+      tags: [Admin]
+      operationId: listGitDocumentIssues
+      summary: Mirrored pages in conflict or waiting to take the repository version
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: sourceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Issues
+          content: { application/json: { schema: { $ref: "#/components/schemas/GitDocumentIssueListResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/git-sources/{sourceId}/documents/{pageId}/resolve:
+    post:
+      tags: [Admin]
+      operationId: resolveGitDocument
+      summary: Resolves a conflict by taking the repository version or detaching the page
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: sourceId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: pageId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ResolveGitDocumentRequest" } } }
+      responses:
+        "204": { description: Resolved }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
   /auth/recovery/redeem:
     post:
       tags: [Auth]
@@ -1082,6 +1500,33 @@ paths:
           $ref: "#/components/responses/PreconditionFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /pages/{pageId}/review:
+    post:
+      tags: [Pages]
+      operationId: reviewPage
+      summary: Confirm that the current content revision has been checked
+      description: >-
+        Human editorial action (Editor or Administrator cookie session; service tokens
+        are rejected). Requires CSRF and If-Match with the ETag of the version that was
+        read: if a newer revision was published meanwhile the request fails with 412,
+        so a review never covers text the reviewer did not see. Creates no revision
+        and is recorded in the audit log.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/PageId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Page with updated review metadata
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/PageDetail" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "412": { $ref: "#/components/responses/PreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
   /pages/{pageId}/trash:
     post:
       tags: [Pages]
@@ -3153,6 +3598,90 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "412": { $ref: "#/components/responses/PreconditionFailed" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /me/favorites:
+    get:
+      tags: [Personal navigation]
+      operationId: listMyFavorites
+      summary: The caller's own favourites (readable pages only)
+      description: Favourites of pages that were trashed or are otherwise unreadable are retained but not returned. The collection ETag is also returned as the ETag header.
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: Favourites, ordered by title and then ID
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/FavoritesResponse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /me/favorites/{pageId}:
+    parameters:
+      - { name: pageId, in: path, required: true, schema: { type: string, format: uuid } }
+      - $ref: "#/components/parameters/IfMatch"
+    put:
+      tags: [Personal navigation]
+      operationId: addMyFavorite
+      summary: Add a readable page to the caller's favourites
+      description: Requires CSRF and the current collection ETag ("0" before the first change). Adding an existing favourite is a no-op that keeps the ETag.
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: Updated favourites
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/FavoritesResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "412": { $ref: "#/components/responses/PreconditionFailed" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      tags: [Personal navigation]
+      operationId: removeMyFavorite
+      summary: Remove a page from the caller's favourites
+      description: Requires CSRF and the current collection ETag. The page does not need to be readable. Removing an absent favourite is a no-op that keeps the ETag.
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: Updated favourites
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/FavoritesResponse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "412": { $ref: "#/components/responses/PreconditionFailed" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /me/recent-pages:
+    get:
+      tags: [Personal navigation]
+      operationId: listMyRecentPages
+      summary: The caller's recently opened readable pages, newest first
+      description: At most 50 visits are retained per user and workspace; trashed pages are omitted, so fewer than limit items can be returned.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 25 } }
+      responses:
+        "200": { description: Recent pages, content: { application/json: { schema: { $ref: "#/components/schemas/RecentPagesResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /me/recent-pages/{pageId}:
+    post:
+      tags: [Personal navigation]
+      operationId: recordMyPageVisit
+      summary: Record that the caller opened a readable page
+      description: Requires CSRF. Never creates a page revision.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: pageId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Visit recorded }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
   /admin/platform-settings:
     get:
       tags: [Admin]
@@ -3493,16 +4022,39 @@ components:
         catalogView: { type: string, enum: [grid, list] }
         contextPanelWidth: { type: integer, minimum: 256, maximum: 440 }
         navigationWidth: { type: integer, minimum: 192, maximum: 320 }
+        knowledgeTreeWidth: { type: [integer, "null"], minimum: 260, maximum: 500, description: Desktop width of the knowledge tree in pixels. Optional on write; when omitted or null the stored value (default 340) is kept. }
     UserPreferences:
       allOf:
         - $ref: "#/components/schemas/UserPreferencesRequest"
         - type: object
-          required: [schemaVersion, eTag, isDefault, updatedAt]
+          required: [schemaVersion, eTag, isDefault, updatedAt, knowledgeTreeWidth]
           properties:
             schemaVersion: { type: integer, enum: [1] }
             eTag: { type: string }
             isDefault: { type: boolean }
             updatedAt: { type: [string, "null"], format: date-time }
+            knowledgeTreeWidth: { type: integer, minimum: 260, maximum: 500 }
+    PersonalPageItem:
+      type: object
+      required: [pageId, parentPageId, title, slug, documentType, at]
+      properties:
+        pageId: { type: string, format: uuid }
+        parentPageId: { type: [string, "null"], format: uuid }
+        title: { type: string }
+        slug: { type: string }
+        documentType: { type: string }
+        at: { type: string, format: date-time, description: When the page was favourited or last visited. }
+    FavoritesResponse:
+      type: object
+      required: [eTag, items]
+      properties:
+        eTag: { type: string, description: Collection version; "0" before the first change. }
+        items: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/PersonalPageItem" } }
+    RecentPagesResponse:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/PersonalPageItem" } }
     PlatformSettingsRequest:
       type: object
       required: [displayName, primaryLocale, timeZone, ingestionProposals, backupPolicyExpectation, inventoryFreshnessPolicy]
@@ -3593,8 +4145,8 @@ components:
       type: object
       required: [state, scheduleAuthority, scheduleDescription, restoreConfidence, storedBackupBytes, protectedCount, expectedIntervalHours, applicationRetentionCount, dailyRetentionExpectation, weeklyRetentionExpectation, monthlyRetentionExpectation, restoreVerificationMaxAgeDays]
       properties:
-        state: { type: string, enum: [Unknown, Current, Stale] }
-        scheduleAuthority: { type: string, enum: [External] }
+        state: { type: string, enum: [Unknown, Current, Stale, Failing], description: Failing when a backup job failed after the last successful backup. }
+        scheduleAuthority: { type: string, enum: [External, Application], description: Application only while the internal planner can actually run. }
         scheduleDescription: { type: string }
         nextScheduledRun: { type: [string, "null"], format: date-time }
         nextExpectedBy: { type: [string, "null"], format: date-time }
@@ -3610,6 +4162,10 @@ components:
         weeklyRetentionExpectation: { type: integer }
         monthlyRetentionExpectation: { type: integer }
         restoreVerificationMaxAgeDays: { type: integer }
+        schedulerState: { type: string, enum: [Disabled, MissingActor, ActorNotAdministrator, JobsDisabled, NoWorkspace, Active] }
+        schedulerMessage: { type: [string, "null"] }
+        currentIntervalJobStatus: { type: [string, "null"], description: Status of the backup job queued for the current interval, if any. }
+        lastFailedBackupAt: { type: [string, "null"], format: date-time }
     AdminAuditList:
       type: object
       required: [items, nextCursor]
@@ -4034,6 +4590,25 @@ components:
         eTag:
           type: string
           description: Also present as the response ETag header; included in the body so clients need not parse headers.
+        review:
+          oneOf:
+            - $ref: "#/components/schemas/PageReviewInfo"
+            - type: "null"
+          description: Content review metadata; null when the page was never reviewed.
+        origin:
+          oneOf:
+            - $ref: "#/components/schemas/PageOriginInfo"
+            - type: "null"
+          description: Present when the page is mirrored from Gitea (M13); title and the managed part are read-only.
+    PageReviewInfo:
+      type: object
+      required: [reviewedBy, reviewedByName, reviewedAt, reviewedRevisionNumber, isCurrent]
+      properties:
+        reviewedBy: { type: string, format: uuid }
+        reviewedByName: { type: [string, "null"], description: Display name only; never an e-mail address. }
+        reviewedAt: { type: string, format: date-time }
+        reviewedRevisionNumber: { type: integer, format: int64, description: The content revision that was checked. }
+        isCurrent: { type: boolean, description: False once a newer revision has been published after the review. }
     CreatePageRequest:
       type: object
       required: [parentPageId, title, documentType, markdown, templateKey]
@@ -5696,6 +6271,19 @@ components:
         snippet: { type: string }
         updatedAt: { type: string, format: date-time }
         href: { type: string, description: Same-origin relative route to the result. }
+        path:
+          type: [array, "null"]
+          maxItems: 25
+          items: { type: string }
+          description: >-
+            Knowledge results only. Titles of the readable ancestors from the root down to
+            the parent (the result itself excluded). Null for other kinds.
+        pathTruncated:
+          type: boolean
+          description: >-
+            True when the path stops before the root because an ancestor is trashed, in
+            another workspace, or deeper than 25 levels. Nothing above that ancestor is
+            exposed.
     RagPublicationManifestItem:
       type: object
       description: >-
@@ -6488,6 +7076,265 @@ components:
     WorkspaceRole:
       type: string
       enum: [Reader, Editor, Administrator]
+    ExternalLoginProviderResponse:
+      type: object
+      required: [id, displayName, loginUrl]
+      properties:
+        id: { type: string, example: oidc }
+        displayName: { type: string, example: Authentik }
+        loginUrl: { type: string, example: /api/v1/auth/external/oidc/login }
+    ExternalLoginProvidersResponse:
+      type: object
+      required: [providers]
+      properties:
+        providers: { type: array, items: { $ref: "#/components/schemas/ExternalLoginProviderResponse" } }
+    ExternalLoginLinkResponse:
+      type: object
+      required: [provider, displayName, linked]
+      properties:
+        provider: { type: string }
+        displayName: { type: string }
+        linked: { type: boolean }
+    ExternalLoginLinksResponse:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ExternalLoginLinkResponse" } }
+    ExternalLoginLinkIntentResponse:
+      type: object
+      required: [startUrl]
+      properties:
+        startUrl: { type: string, example: /api/v1/auth/external/oidc/link }
+    TagUsageResponse:
+      type: object
+      required: [tag, activePageCount, trashedPageCount]
+      properties:
+        tag: { type: string }
+        activePageCount: { type: integer }
+        trashedPageCount: { type: integer }
+    TagListResponse:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/TagUsageResponse" } }
+    TagOperationRequest:
+      type: object
+      required: [kind, sourceTags]
+      properties:
+        kind: { type: string, enum: [rename, remove], description: "rename also merges several labels into one" }
+        sourceTags: { type: array, minItems: 1, maxItems: 20, items: { type: string, maxLength: 64 } }
+        targetTag: { type: string, nullable: true, maxLength: 64, description: Required for rename }
+    BranchOperationRequest:
+      type: object
+      required: [rootPageId, kind]
+      properties:
+        rootPageId: { type: string, format: uuid, description: The page whose branch is changed (the page and all non-trashed pages below it) }
+        kind: { type: string, enum: [set-status, add-labels, remove-labels] }
+        status: { type: string, nullable: true, enum: [Draft, Active, NeedsReview, Deprecated, Archived, null], description: Required for set-status }
+        labels: { type: array, nullable: true, minItems: 1, maxItems: 10, items: { type: string, maxLength: 64 }, description: Required for the label kinds }
+    BranchOperationPreviewResponse:
+      type: object
+      required: [branchPageCount, affectedPageCount, skippedPageCount, samplePageTitles]
+      properties:
+        branchPageCount: { type: integer, description: Pages in the branch, root included }
+        affectedPageCount: { type: integer }
+        skippedPageCount: { type: integer, description: Pages left unchanged because they already have the maximum number of labels }
+        samplePageTitles: { type: array, maxItems: 10, items: { type: string } }
+    BranchOperationResponse:
+      type: object
+      required: [id, branchPageCount, affectedPageCount, skippedPageCount, samplePageTitles]
+      properties:
+        id: { type: string, format: uuid }
+        branchPageCount: { type: integer }
+        affectedPageCount: { type: integer }
+        skippedPageCount: { type: integer }
+        samplePageTitles: { type: array, maxItems: 10, items: { type: string } }
+    BranchOperationSummaryResponse:
+      type: object
+      required: [id, kind, rootPageId, rootTitle, labels, affectedPageCount, skippedPageCount, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [set-status, add-labels, remove-labels] }
+        rootPageId: { type: string, format: uuid }
+        rootTitle: { type: string }
+        status: { type: string, nullable: true }
+        labels: { type: array, items: { type: string } }
+        affectedPageCount: { type: integer }
+        skippedPageCount: { type: integer }
+        createdByName: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        undoneAt: { type: string, format: date-time, nullable: true }
+    BranchOperationListResponse:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BranchOperationSummaryResponse" } }
+    UndoBranchOperationResponse:
+      type: object
+      required: [restoredPageCount, skippedPageCount]
+      properties:
+        restoredPageCount: { type: integer }
+        skippedPageCount: { type: integer }
+    TagOperationPreviewResponse:
+      type: object
+      required: [affectedPageCount, samplePageTitles]
+      properties:
+        affectedPageCount: { type: integer }
+        samplePageTitles: { type: array, items: { type: string } }
+    TagOperationResponse:
+      type: object
+      required: [id, affectedPageCount, samplePageTitles]
+      properties:
+        id: { type: string, format: uuid }
+        affectedPageCount: { type: integer }
+        samplePageTitles: { type: array, items: { type: string } }
+    TagOperationSummaryResponse:
+      type: object
+      required: [id, kind, sourceTags, affectedPageCount, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [rename, remove] }
+        sourceTags: { type: array, items: { type: string } }
+        targetTag: { type: string, nullable: true }
+        affectedPageCount: { type: integer }
+        createdByName: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        undoneAt: { type: string, format: date-time, nullable: true }
+    TagOperationListResponse:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/TagOperationSummaryResponse" } }
+    UndoTagOperationResponse:
+      type: object
+      required: [restoredPageCount, skippedPageCount]
+      properties:
+        restoredPageCount: { type: integer }
+        skippedPageCount: { type: integer, description: Pages whose labels changed again after the operation }
+    ReviewQueueItemResponse:
+      type: object
+      required: [pageId, title, slug, documentType, updatedAt, currentRevisionNumber]
+      properties:
+        pageId: { type: string, format: uuid }
+        title: { type: string }
+        slug: { type: string }
+        documentType: { type: string }
+        parentTitle: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+        currentRevisionNumber: { type: integer, format: int64 }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        reviewedRevisionNumber: { type: integer, format: int64, nullable: true }
+    ReviewQueueResponse:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ReviewQueueItemResponse" } }
+        nextCursor: { type: string, nullable: true }
+    ReviewSummaryResponse:
+      type: object
+      required: [never, outdated, due, current, dueAfterDays]
+      properties:
+        never: { type: integer }
+        outdated: { type: integer }
+        due: { type: integer }
+        current: { type: integer }
+        dueAfterDays: { type: integer }
+    CreateGitDocumentSourceRequest:
+      type: object
+      required: [repository]
+      properties:
+        repository: { type: string, example: Jens/itworx-knowledge-hub, description: owner/name }
+        branch: { type: string, nullable: true, description: Empty follows the default branch }
+        includePaths: { type: array, nullable: true, maxItems: 20, items: { type: string, maxLength: 200 }, description: "Globs; default README.md and docs/**/*.md" }
+    ConfigureGitDocumentSourceRequest:
+      type: object
+      required: [enabled]
+      properties:
+        branch: { type: string, nullable: true }
+        includePaths: { type: array, nullable: true, items: { type: string } }
+        enabled: { type: boolean }
+    GitSyncCountsResponse:
+      type: object
+      required: [created, updated, unchanged, conflicts, removed, skipped]
+      properties:
+        created: { type: integer }
+        updated: { type: integer }
+        unchanged: { type: integer }
+        conflicts: { type: integer }
+        removed: { type: integer }
+        skipped: { type: integer }
+    GitDocumentSourceResponse:
+      type: object
+      required: [id, repository, includePaths, enabled, lastStatus, openIssues, eTag, lastSkippedFiles]
+      properties:
+        id: { type: string, format: uuid }
+        repository: { type: string }
+        branch: { type: string, nullable: true }
+        includePaths: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+        rootPageId: { type: string, format: uuid, nullable: true }
+        lastStatus: { type: string, enum: [Never, Succeeded, Partial, Failed] }
+        lastErrorCode: { type: string, nullable: true, enum: [not_configured, not_found, unauthorized, unavailable, invalid_response, too_large, root_trashed, source_disabled, null] }
+        lastSyncedAt: { type: string, format: date-time, nullable: true }
+        lastCommitSha: { type: string, nullable: true }
+        lastBranch: { type: string, nullable: true }
+        lastCounts: { allOf: [{ $ref: "#/components/schemas/GitSyncCountsResponse" }], nullable: true }
+        openIssues: { type: integer }
+        eTag: { type: string }
+        lastSkippedFiles:
+          type: array
+          maxItems: 20
+          description: The first files the last sync skipped, with a fixed reason; lastCounts.skipped is the full count. Empty for results recorded before 3.6.
+          items: { $ref: "#/components/schemas/GitSyncSkippedFileResponse" }
+    GitSyncSkippedFileResponse:
+      type: object
+      required: [path, reason]
+      properties:
+        path: { type: string, description: Repository path }
+        reason: { type: string, enum: [too_large, file_limit, not_found, invalid_response, ambiguous_markers] }
+    GitDocumentSourceListResponse:
+      type: object
+      required: [configured, intervalHours, items]
+      properties:
+        configured: { type: boolean }
+        intervalHours: { type: integer, description: 0 means no scheduled sync }
+        items: { type: array, items: { $ref: "#/components/schemas/GitDocumentSourceResponse" } }
+    GitDocumentIssueResponse:
+      type: object
+      required: [pageId, title, path, state, updatedAt]
+      properties:
+        pageId: { type: string, format: uuid }
+        title: { type: string }
+        path: { type: string }
+        state: { type: string, enum: [Conflict, AcceptSource] }
+        updatedAt: { type: string, format: date-time }
+    GitDocumentIssueListResponse:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/GitDocumentIssueResponse" } }
+    GitSyncQueuedResponse:
+      type: object
+      required: [jobId, alreadyQueued]
+      properties:
+        jobId: { type: string, format: uuid }
+        alreadyQueued: { type: boolean }
+    ResolveGitDocumentRequest:
+      type: object
+      required: [resolution]
+      properties:
+        resolution: { type: string, enum: [take-source, detach] }
+    PageOriginInfo:
+      type: object
+      description: Present when the page is mirrored from Gitea (M13). Title and the managed part are read-only in the knowledge base.
+      required: [kind, repository, path, commitSha, state]
+      properties:
+        kind: { type: string, enum: [gitea] }
+        repository: { type: string }
+        path: { type: string }
+        commitSha: { type: string }
+        state: { type: string, enum: [Synced, Conflict, AcceptSource] }
+        webUrl: { type: string, nullable: true }
     SessionResponse:
       type: object
       required: [authenticated, setupRequired]

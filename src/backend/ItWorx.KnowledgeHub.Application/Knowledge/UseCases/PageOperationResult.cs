@@ -7,7 +7,10 @@ public enum PageOperationStatus
     Trashed,
     ConcurrencyConflict,
     ValidationFailed,
-    Cycle
+    Cycle,
+
+    /// <summary>The title or managed region comes from an outside source (ADR-045).</summary>
+    ManagedBySource
 }
 
 public sealed record PageOperationResult(PageOperationStatus Status, string? ETag, IReadOnlyList<string> Errors)

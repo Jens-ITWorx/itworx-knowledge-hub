@@ -21,7 +21,7 @@ type MarkdownContentProps = {
 export function MarkdownContent({ markdown, emptyMessage, className }: MarkdownContentProps) {
   const trimmed = markdown.trim();
   const [result, setResult] = useState<
-    { kind: "loading" } | { kind: "error" } | { kind: "ready"; html: string }
+    { kind: "loading" } | { kind: "error" } | { kind: "ready"; content: { __html: string } }
   >({ kind: "loading" });
 
   useEffect(() => {
@@ -31,7 +31,9 @@ export function MarkdownContent({ markdown, emptyMessage, className }: MarkdownC
     let cancelled = false;
     apiPost<PreviewMarkdownResponse>("/api/v1/pages/preview", { markdown })
       .then((response) => {
-        if (!cancelled) setResult({ kind: "ready", html: response.renderedHtml });
+        if (!cancelled) // One stable object per response: React 19 re-assigns innerHTML whenever
+          // the dangerouslySetInnerHTML object changes identity.
+          setResult({ kind: "ready", content: { __html: response.renderedHtml } });
       })
       .catch(() => {
         if (!cancelled) setResult({ kind: "error" });
@@ -52,5 +54,5 @@ export function MarkdownContent({ markdown, emptyMessage, className }: MarkdownC
     // blank/broken panel just because the render call failed.
     return <p>{markdown}</p>;
   }
-  return <div className={className ?? "page-content"} dangerouslySetInnerHTML={{ __html: result.html }} />;
+  return <div className={className ?? "page-content"} dangerouslySetInnerHTML={result.content} />;
 }

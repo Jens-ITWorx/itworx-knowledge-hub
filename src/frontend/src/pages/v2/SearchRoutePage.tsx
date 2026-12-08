@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { useUnifiedSearch } from "../../api/domainQueries";
 import { safeSearchHref, searchKindLabels, type UnifiedSearchKind } from "../../api/unifiedSearchTypes";
 import { CachedDataNotice } from "../../components/CachedDataNotice";
+import { HighlightedSnippet } from "../../components/HighlightedSnippet";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { ErrorState, LoadingState } from "./RouteStates";
 
@@ -63,7 +64,17 @@ export default function SearchRoutePage() {
           return group.length > 0 ? <section key={value} aria-labelledby={`search-${value}`}>
             <h2 id={`search-${value}`}>{searchKindLabels[value]}</h2>
             <ul>{group.map(item => <li key={`${item.kind}:${item.id}`}>
-              <Link to={safeSearchHref(item.href)}><strong>{item.title}</strong><span>{item.summary || item.snippet}</span></Link>
+              <Link to={safeSearchHref(item.href)}>
+                {item.path && (item.path.length > 0 || item.pathTruncated) && (
+                  <span className="search-result-path">
+                    <span className="sr-only">Locatie: </span>
+                    {[...(item.pathTruncated ? ["…"] : []), ...item.path].join(" / ")}
+                  </span>
+                )}
+                <strong>{item.title}</strong>
+                {item.summary && <span>{item.summary}</span>}
+                {item.snippet && item.snippet !== item.summary && <HighlightedSnippet className="search-result-snippet" snippet={item.snippet} />}
+              </Link>
             </li>)}</ul>
           </section> : null;
         })}

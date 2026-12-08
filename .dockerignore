@@ -1,7 +1,6 @@
 .git
 .github
 .gitea
-.claude
 .env
 .env.*
 !.env.example

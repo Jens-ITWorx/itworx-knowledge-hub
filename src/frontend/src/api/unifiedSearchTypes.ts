@@ -8,6 +8,10 @@ export type UnifiedSearchItem = {
   snippet: string;
   updatedAt: string;
   href: string;
+  /** Knowledge results: readable ancestor titles from the root to the parent. */
+  path?: string[] | null;
+  /** True when the path stops before the root (unreadable ancestor or depth bound). */
+  pathTruncated?: boolean;
 };
 
 export type UnifiedSearchResponse = {

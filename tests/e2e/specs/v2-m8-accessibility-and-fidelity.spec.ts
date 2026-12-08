@@ -18,7 +18,7 @@ async function postWithCsrf(page: Page, url: string, data: unknown) {
  * authenticated shell); `/activity` was never axe-scanned at all; the command palette
  * and mobile primary navigation were only ever scanned in their closed/hidden state,
  * never open; and no test verified 200% zoom/reflow anywhere, a real WCAG 2.2 AA
- * requirement (`CLAUDE.md` §12) distinct from the axe ruleset itself.
+ * requirement distinct from the axe ruleset itself.
  *
  * 200% zoom is simulated by halving the viewport (1280x900 -> 640x450), not via
  * Chromium's non-standard `document.body.style.zoom`. Verified directly that the

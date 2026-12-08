@@ -100,6 +100,39 @@ public sealed class Page
 
     public bool IsTrashed => TrashedAt is not null;
 
+    /// <summary>Who last confirmed the content as checked (M10 L08). Null when the page
+    /// was never reviewed; existing pages start unreviewed, never with a false claim.</summary>
+    public Guid? ReviewedBy { get; private set; }
+
+    public DateTimeOffset? ReviewedAt { get; private set; }
+
+    /// <summary>The content revision that was reviewed.</summary>
+    public long? ReviewedRevisionNumber { get; private set; }
+
+    /// <summary>True only while the reviewed revision is still the current one; any
+    /// later published revision makes the review visibly out of date.</summary>
+    public bool IsReviewCurrent => ReviewedRevisionNumber is { } reviewed && reviewed == CurrentRevisionNumber;
+
+    /// <summary>Records that <paramref name="reviewer"/> checked the current revision.
+    /// This is metadata about the content, not a content change: it creates no revision
+    /// and does not change <see cref="UpdatedAt"/>.</summary>
+    public void MarkReviewed(Guid reviewer, DateTimeOffset now)
+    {
+        if (reviewer == Guid.Empty)
+        {
+            throw new ArgumentException("A reviewer is required.", nameof(reviewer));
+        }
+
+        if (IsTrashed)
+        {
+            throw new InvalidOperationException("A trashed page cannot be reviewed.");
+        }
+
+        ReviewedBy = reviewer;
+        ReviewedAt = now;
+        ReviewedRevisionNumber = CurrentRevisionNumber;
+    }
+
     public static Page Create(
         Guid workspaceId,
         Guid? parentPageId,
