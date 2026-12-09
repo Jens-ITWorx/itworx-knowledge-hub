@@ -1,0 +1,34 @@
+ItWorx Knowledge Hub
+Copyright (C) 2026 Jens / ItWorx
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. See the LICENSE file for the full license text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+
+If you modify this program and let users interact with it over a network, the
+license requires you to offer those users the Corresponding Source of your
+modified version (section 13).
+
+Excluded from this license
+--------------------------
+
+The project logos in src/frontend/public/project-icons/ identify separate
+projects. They are not licensed under the AGPL. All rights to them are
+reserved. Do not reuse them outside an unmodified copy of this program.
+Replace them when you distribute a modified version.
+
+The names "ItWorx" and "ItWorx Knowledge Hub" are not licensed for use as the
+name or branding of a modified version.
+
+Third-party components
+----------------------
+
+Third-party dependencies keep their own licenses. Frontend runtime dependencies
+use the MIT, ISC or 0BSD license. Backend packages use the MIT, Apache-2.0,
+BSD-2-Clause or PostgreSQL license. All of these are compatible with the
+AGPL-3.0.

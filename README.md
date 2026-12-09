@@ -150,6 +150,10 @@ Follow [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 
 ## Contributing and license
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing a change. The project is
-proprietary under [LICENSE](LICENSE). Third-party dependencies retain their own
-license terms.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing a change.
+
+ItWorx Knowledge Hub is free software under the
+[GNU Affero General Public License v3.0 or later](LICENSE). If you run a modified
+version as a network service, you must offer its users the source of that
+version. [NOTICE](NOTICE) lists the parts that this license does not cover, such
+as the bundled project logos. Third-party dependencies keep their own licenses.

@@ -1,6 +1,7 @@
 {
   "name": "itworx-knowledge-hub",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "packageManager": "pnpm@11.14.0",
   "engines": {
     "node": ">=24.0.0"

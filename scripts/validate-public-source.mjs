@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 
 const required = [
-  "README.md", "SECURITY.md", "CONTRIBUTING.md", "LICENSE", "PUBLIC_SOURCE_EXPORT.md",
+  "README.md", "SECURITY.md", "CONTRIBUTING.md", "LICENSE", "NOTICE", "PUBLIC_SOURCE_EXPORT.md",
   "PUBLIC_SOURCE_MANIFEST.json", "ItWorx.KnowledgeHub.slnx", "docker-compose.yml",
   "deploy/docker/Dockerfile", "docs/api/openapi.yaml", "src/frontend/package.json"
 ];

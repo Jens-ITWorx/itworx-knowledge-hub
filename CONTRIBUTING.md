@@ -14,6 +14,12 @@ Thank you for helping improve ItWorx Knowledge Hub.
 - Add behavior-focused tests and update documentation with the implementation.
 - Do not weaken a gate or delete a failing test to make a change pass.
 
+## License of contributions
+
+The project is licensed under the GNU Affero General Public License v3.0 or later.
+By submitting a change you agree that it is licensed under the same terms. Only
+submit work that you have the right to license this way.
+
 ## Local checks
 
 ```bash
