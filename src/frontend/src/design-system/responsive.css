@@ -57,3 +57,38 @@
     min-width: 0;
   }
 }
+@media (max-width: 760px) {
+  .product-topbar { inset-inline: 0; }
+}
+
+@media (max-width: 600px) {
+  .metric-grid .metric-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-3);
+  }
+  .metric-grid .metric-icon { width: 1.75rem; height: 1.75rem; }
+  .metric-grid .metric-card > div:last-child { display: contents; }
+  .metric-grid .metric-label { align-self: center; }
+  .metric-grid .metric-card strong,
+  .metric-grid .metric-card small {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+  }
+  .metric-grid .metric-card small { white-space: normal; }
+}
+
+dialog.knowledge-tree-drawer:not([open]) { display: none; }
+dialog.knowledge-tree-drawer[open] {
+  inset: 0 auto 0 0;
+  margin: 0;
+  color: var(--text);
+  background: var(--surface);
+  transform: none;
+}
+.knowledge-tree-drawer .knowledge-tree-scroll { padding: var(--space-1); }
+.knowledge-tree-drawer::backdrop { background: rgb(0 0 0 / 60%); }
+.knowledge-tree-drawer .tree-item { white-space: normal; overflow-wrap: anywhere; }
+

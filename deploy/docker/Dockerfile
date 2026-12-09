@@ -1,6 +1,40 @@
-# syntax=docker/dockerfile:1.7
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble@sha256:12b1135f5f8b3c0a214f2a680ff2033dff4f684f445d6c697d9524ceeb303586 AS runtime-base
 
-FROM node:24.18.1-bookworm-slim@sha256:235600a8101ab264e117b1768e925532262668dc9b581ef1dd7d96ced463b8e7 AS web-build
+ARG BUILD_COMMIT=development
+LABEL org.opencontainers.image.source="jens/itworx-knowledge-hub" \
+      org.opencontainers.image.revision="${BUILD_COMMIT}"
+ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \
+    DOTNET_EnableDiagnostics=0 \
+    Build__Commit=${BUILD_COMMIT}
+
+# Explicitly refresh OpenSSL too: the pinned base may predate security
+# updates even when curl's already-satisfied dependencies would keep it.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends curl ca-certificates libssl3t64 openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 knowledgehub \
+    && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin knowledgehub \
+    && mkdir -p \
+        /app \
+        /var/lib/knowledge-hub/data \
+        /var/lib/knowledge-hub/attachments \
+        /var/lib/knowledge-hub/imports \
+        /var/lib/knowledge-hub/exports \
+        /var/lib/knowledge-hub/backups \
+        /var/lib/knowledge-hub/keys \
+    && chown -R 10001:10001 /app /var/lib/knowledge-hub
+
+WORKDIR /app
+
+USER 10001:10001
+EXPOSE 8080
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=10 \
+  CMD ["curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:8080/health/live"]
+
+ENTRYPOINT ["dotnet", "ItWorx.KnowledgeHub.Api.dll"]
+
+FROM node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS web-build
 WORKDIR /repo
 
 RUN corepack enable
@@ -50,37 +84,5 @@ RUN rm -rf /app/publish/wwwroot/*
 COPY --from=web-build /repo/src/frontend/dist /app/publish/wwwroot
 COPY --from=web-build /repo/release-manifest.json /app/publish/release-manifest.json
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble@sha256:bfd912c83295ce66d4b706ebb8541b9f14259b0e76fbb88b2751f58ce2399d2e AS runtime
-
-ARG BUILD_COMMIT=development
-ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \
-    DOTNET_EnableDiagnostics=0 \
-    Build__Commit=${BUILD_COMMIT}
-
-# Explicitly refresh OpenSSL too: the pinned base may predate security
-# updates even when curl's already-satisfied dependencies would keep it.
-RUN apt-get update \
-    && apt-get install --yes --no-install-recommends curl ca-certificates libssl3t64 openssl \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 10001 knowledgehub \
-    && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin knowledgehub \
-    && mkdir -p \
-        /app \
-        /var/lib/knowledge-hub/data \
-        /var/lib/knowledge-hub/attachments \
-        /var/lib/knowledge-hub/imports \
-        /var/lib/knowledge-hub/exports \
-        /var/lib/knowledge-hub/backups \
-        /var/lib/knowledge-hub/keys \
-    && chown -R 10001:10001 /app /var/lib/knowledge-hub
-
-WORKDIR /app
+FROM runtime-base AS runtime
 COPY --from=backend-build --chown=10001:10001 /app/publish ./
-
-USER 10001:10001
-EXPOSE 8080
-
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=10 \
-  CMD ["curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:8080/health/live"]
-
-ENTRYPOINT ["dotnet", "ItWorx.KnowledgeHub.Api.dll"]

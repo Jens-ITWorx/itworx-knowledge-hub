@@ -22,10 +22,10 @@ public sealed class ListInfrastructureServicesUseCase(IInfrastructureRepository 
 public sealed class ListInfrastructureServiceSummariesUseCase(IInfrastructureRepository infrastructure)
 {
     public Task<InfrastructureServiceSummaryPage> ExecuteAsync(
-        Guid workspaceId, bool includeHidden, Guid? projectId, string? search, string? status, string? cursor, int limit,
+        Guid workspaceId, bool includeHidden, bool favoritesOnly, Guid? projectId, string? search, string? status, string? cursor, int limit,
         CancellationToken cancellationToken) =>
         infrastructure.ListServiceSummariesAsync(
-            workspaceId, includeHidden, projectId, search,
+            workspaceId, includeHidden, favoritesOnly, projectId, search,
             Enum.TryParse<ServiceCatalogStatus>(status, true, out var parsedStatus) ? parsedStatus : null,
             cursor, limit, cancellationToken);
 }

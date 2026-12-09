@@ -27,6 +27,24 @@ Use cases with controlled ports/fakes where appropriate:
 
 ### PostgreSQL integration tests
 
+A Linux verification runner without a Docker socket can use an externally
+provisioned, disposable PostgreSQL 18.4 container on the runner's private
+network. Give it the DNS alias `knowledge-hub-postgres`, database
+`knowledge_hub_admin`, and the integration fixture's synthetic credentials.
+Create `public.verification_lease(token text)` in that database with exactly
+one newly generated GUID in 32-character `N` format. Give its value to the
+runner as `KNOWLEDGE_HUB_DISPOSABLE_POSTGRES_LEASE`. The fixture checks the
+lease and server version before it creates logical test databases. The
+provisioner owns cleanup of the PostgreSQL container and its storage.
+For an isolated native PostgreSQL 18.4 test cluster on the same workstation,
+bind the server to `127.0.0.1` and set
+`KNOWLEDGE_HUB_DISPOSABLE_POSTGRES_LOOPBACK_PORT` to its TCP port (1–65535).
+Provide the same disposable database, credentials and fresh lease as above.
+The fixture connects to IPv4 loopback and verifies the lease and version
+before running the tests. The provisioner owns cleanup of the native cluster.
+The standard verification entry point still starts Testcontainers when
+the lease variable is absent.
+
 Use Testcontainers with the supported PostgreSQL major/minor family:
 
 - EF migrations from empty and previous schema fixtures;

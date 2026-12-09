@@ -129,6 +129,27 @@ public sealed class InfrastructurePaginationTests(PostgresContainerFixture postg
     }
 
     [Fact]
+    public async Task Dashboard_favorites_include_late_catalog_rows_and_exclude_hidden_favorites()
+    {
+        using var client = Factory.CreateClient();
+        await SetupHelper.LoginAsync(client, OwnerEmail, OwnerPassword);
+        var (_, serviceIds) = await SeedVolumesDirectlyAsync();
+        foreach (var serviceId in serviceIds.TakeLast(2))
+        {
+            var response = await SetupHelper.PutWithCsrfAsync(
+                client, $"/api/v1/infrastructure/services/{serviceId}/editorial-profile",
+                new { isFavorite = true, isHidden = serviceId == serviceIds[^2], isArchived = false }, "0");
+            response.EnsureSuccessStatusCode();
+        }
+
+        var favorites = await client.GetFromJsonAsync<InfrastructureServiceListResponse>(
+            "/api/v1/infrastructure/services?favoritesOnly=true&limit=5");
+        Assert.NotNull(favorites);
+        Assert.Equal(1, favorites.TotalCount);
+        Assert.Equal(serviceIds[^1], Assert.Single(favorites.Items).Id);
+    }
+
+    [Fact]
     public async Task Services_status_filter_is_applied_before_cursor_pagination()
     {
         using var client = Factory.CreateClient();

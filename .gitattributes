@@ -1,6 +1,6 @@
 * text=auto eol=lf
-*.sln text eol=crlf
-*.ps1 text eol=crlf
+*.sln text eol=lf
+*.ps1 text eol=lf
 *.png binary
 *.jpg binary
 *.jpeg binary

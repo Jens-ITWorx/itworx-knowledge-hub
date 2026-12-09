@@ -48,7 +48,7 @@ test("labels are renamed after a preview and the change can be undone", async ({
   await input.pressSequentially(newLabel);
   await expect(input).toHaveValue(newLabel);
   await page.getByRole("button", { name: "Voorbeeld bekijken" }).click();
-  await expect(page.getByText("2 pagina's")).toBeVisible();
+  await expect(page.getByText("2 pagina's", { exact: true })).toBeVisible();
   await expectNoAxeViolations(page);
 
   await page.getByRole("button", { name: "Bevestigen" }).click();
@@ -68,7 +68,7 @@ test("the review overview lists unreviewed pages and links to them", async ({ pa
   const created = await createPage(page.request, `M12 nakijken ${run}`, []);
 
   await page.goto("/knowledge");
-  await page.getByRole("button", { name: "Herziening" }).click();
+  await page.getByRole("navigation", { name: "Kennisbankoverzichten" }).getByRole("link", { name: "Herziening" }).click();
   await expect(page.getByRole("heading", { name: "Herziening", level: 1 })).toBeVisible();
   await expectNoAxeViolations(page);
 

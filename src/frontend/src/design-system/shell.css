@@ -18,6 +18,22 @@
 .navigation-list { display: grid; gap: .2rem; }.navigation-footer { display: grid; gap: .2rem; margin-top: auto; }
 .navigation-item { min-height: 40px; display: flex; align-items: center; gap: .7rem; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--text-muted); padding: 0 .7rem; font-size: var(--text-label); font-weight: 580; text-decoration: none; cursor: pointer; }
 .navigation-item svg { flex: 0 0 auto; }.navigation-item:hover { background: var(--surface-low); color: var(--text); }.navigation-item.active { border-color: color-mix(in srgb, var(--accent) 18%, var(--border-subtle)); background: var(--accent-soft); color: var(--accent-strong); }
+.primary-navigation {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.navigation-list,
+.navigation-footer { flex-shrink: 0; }
+.navigation-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-2);
+}
+.navigation-item.active {
+  border-inline-start: 3px solid currentColor;
+  padding-inline-start: calc(.7rem - 2px);
+  font-weight: 700;
+}
 .nav-collapse { width: 100%; }
 .navigation-resizer { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; }
 .navigation-resizer::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 1px; background: transparent; transition: background var(--motion-fast); }

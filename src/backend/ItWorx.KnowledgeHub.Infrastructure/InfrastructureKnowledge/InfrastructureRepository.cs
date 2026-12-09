@@ -81,7 +81,7 @@ public sealed class InfrastructureRepository(KnowledgeHubDbContext db) : IInfras
     }
 
     public async Task<InfrastructureServiceSummaryPage> ListServiceSummariesAsync(
-        Guid workspaceId, bool includeHidden, Guid? projectId, string? search, ServiceCatalogStatus? status, string? cursor, int limit,
+        Guid workspaceId, bool includeHidden, bool favoritesOnly, Guid? projectId, string? search, ServiceCatalogStatus? status, string? cursor, int limit,
         CancellationToken cancellationToken)
     {
         var boundedLimit = Math.Clamp(limit, 1, 200);
@@ -101,6 +101,13 @@ public sealed class InfrastructureRepository(KnowledgeHubDbContext db) : IInfras
                     && profile.TargetKind == InfrastructureObjectKind.Service
                     && profile.TargetId == service.Id
                     && (EF.Functions.ILike(profile.DisplayName, pattern) || EF.Functions.ILike(profile.Category, pattern))));
+        }
+
+        if (favoritesOnly)
+        {
+            query = query.Where(service => db.EditorialProfiles.Any(profile =>
+                profile.WorkspaceId == workspaceId && profile.TargetKind == InfrastructureObjectKind.Service
+                && profile.TargetId == service.Id && profile.IsFavorite));
         }
 
         if (projectId is { } projectFilter)

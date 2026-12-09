@@ -1,3 +1,85 @@
+.knowledge-library-header,
+.dashboard-page > .workspace-header {
+  border: 1px solid var(--intake-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(110deg, var(--intake-surface), var(--surface) 85%);
+  padding: clamp(1rem, 2.5vw, 2rem);
+}
+
+.knowledge-library-header {
+  display: grid;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.knowledge-library-title,
+.library-query-row,
+.library-utilities,
+.library-utilities a,
+.library-shelf h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.knowledge-library-title { flex-wrap: wrap; }
+.knowledge-library-title h1 { margin: 0 auto 0 0; }
+.library-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--intake-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.knowledge-library-search { display: grid; gap: var(--space-2); }
+.knowledge-library-search label { font-size: var(--text-label); font-weight: 650; }
+.library-query-row {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+.library-query-row:focus-within { border-color: var(--focus); }
+.library-query-row > svg { flex: none; color: var(--text-faint); }
+.library-query-row input {
+  flex: 1 1 8rem;
+  width: 0;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+.library-query-row input::placeholder { color: var(--text-faint); opacity: 1; }
+.library-utilities { flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.library-utilities a { min-height: 2rem; gap: var(--space-2); font-size: var(--text-label); font-weight: 600; }
+.library-shelves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-4); }
+.library-shelf { min-width: 0; }
+.library-shelf h2 {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.library-shelf h2 svg { color: var(--accent); }
+.library-shelf .knowledge-shortlist { margin-top: 0; }
+.library-shelf .knowledge-shortlist li + li { border-top: 1px solid var(--border-subtle); }
+.library-shelf .knowledge-shortlist button {
+  min-height: 2.75rem;
+  padding-inline: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.library-shelf .knowledge-shortlist small { flex-shrink: 0; }
+
+.dashboard-page > .workspace-header { flex-wrap: wrap; }
+.dashboard-page .metric-card { align-items: flex-start; }
+.dashboard-page .metric-card strong { font-variant-numeric: tabular-nums; }
+
 /* A hard 300px floor on the sidebar column (minmax(300px, .8fr)) could force the
    whole grid wider than the available viewport before the max-width:1024px
    breakpoint below ever collapses it to a single column — real at in-between
@@ -52,7 +134,7 @@
   margin: 0 0 0 var(--space-3);
 }
 .knowledge-tree-scroll { flex: 1 1 auto; min-width: 0; overflow-y: auto; overflow-x: hidden; }
-.knowledge-tree-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }.knowledge-content { flex: 1 1 auto; min-width: 0; }.knowledge-tree-mobile-toggle { margin: var(--space-3) var(--space-3) 0; }.knowledge-start { display: grid; gap: var(--space-4); }.knowledge-feature { min-height: 190px; display: grid; align-content: center; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border-subtle)); border-radius: var(--radius-lg); background: radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--viz-secondary) 18%, transparent), transparent 35%), linear-gradient(140deg, var(--surface), var(--accent-soft)); padding: var(--space-6); }.feature-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--accent); border-radius: var(--radius-lg); background: var(--surface); color: var(--accent); margin-bottom: var(--space-4); }.knowledge-feature p { max-width: 58ch; margin-bottom: 0; }.tree-level { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; margin: 0; padding-left: 0; list-style: none; }.tree-level .tree-level { margin-left: 12px; padding-left: 13px; border-left: 1px solid var(--border-subtle); }.tree-level .tree-level:hover { border-left-color: color-mix(in srgb, var(--accent) 40%, var(--border-subtle)); }.tree-level .tree-level > li > .tree-row::before { content: ""; position: absolute; top: 50%; left: -13px; width: 9px; border-top: 1px solid var(--border-subtle); }.tree-row { position: relative; display: flex; align-items: center; gap: 0.15rem; min-width: 0; min-height: 34px; border-radius: var(--radius-md); }.tree-row:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }.tree-row[draggable="true"] { cursor: grab; }.tree-row[draggable="true"]:active { cursor: grabbing; }.tree-toggle { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-faint); cursor: pointer; }.tree-toggle-spacer { display: inline-block; flex: 0 0 auto; width: 26px; }/* min-width: 0 is required for text-overflow: ellipsis to actually take effect on a
+.knowledge-tree-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }.knowledge-content { flex: 1 1 auto; min-width: 0; }.knowledge-tree-mobile-toggle { margin: var(--space-3) var(--space-3) 0; }.knowledge-start { display: grid; gap: var(--space-4); }.tree-level { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; margin: 0; padding-left: 0; list-style: none; }.tree-level .tree-level { margin-left: 12px; padding-left: 13px; border-left: 1px solid var(--border-subtle); }.tree-level .tree-level:hover { border-left-color: color-mix(in srgb, var(--accent) 40%, var(--border-subtle)); }.tree-level .tree-level > li > .tree-row::before { content: ""; position: absolute; top: 50%; left: -13px; width: 9px; border-top: 1px solid var(--border-subtle); }.tree-row { position: relative; display: flex; align-items: center; gap: 0.15rem; min-width: 0; min-height: 34px; border-radius: var(--radius-md); }.tree-row:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }.tree-row[draggable="true"] { cursor: grab; }.tree-row[draggable="true"]:active { cursor: grabbing; }.tree-toggle { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-faint); cursor: pointer; }.tree-toggle-spacer { display: inline-block; flex: 0 0 auto; width: 26px; }/* min-width: 0 is required for text-overflow: ellipsis to actually take effect on a
    flex child — without it, a flex item's default min-width:auto refuses to shrink
    below its unwrapped text's own intrinsic width, so a long real page/decision
    title (e.g. "Gebruik PostgreSQL als transactionele bron van waarheid") never

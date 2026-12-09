@@ -165,7 +165,7 @@ public interface IInfrastructureRepository
     /// Project workspace previously fetching up to 200 services and filtering by
     /// project client-side (docs/adr/ADR-029-v2-r5-final-hardening.md).</summary>
     Task<InfrastructureServiceSummaryPage> ListServiceSummariesAsync(
-        Guid workspaceId, bool includeHidden, Guid? projectId, string? search, ServiceCatalogStatus? status, string? cursor, int limit,
+        Guid workspaceId, bool includeHidden, bool favoritesOnly, Guid? projectId, string? search, ServiceCatalogStatus? status, string? cursor, int limit,
         CancellationToken cancellationToken);
 
     /// <summary>Cursor-paginated storage listing (V2-R5) — every volume across the

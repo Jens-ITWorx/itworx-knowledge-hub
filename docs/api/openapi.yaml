@@ -2023,6 +2023,12 @@ paths:
           description: Defaults to false — hidden/archived services are excluded from the default catalog view.
           schema:
             type: boolean
+        - name: favoritesOnly
+          in: query
+          description: Return only services marked as favorites in their workspace editorial profile. Visibility rules still apply.
+          schema:
+            type: boolean
+            default: false
         - name: projectId
           in: query
           required: false

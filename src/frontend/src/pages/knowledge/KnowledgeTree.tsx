@@ -1,6 +1,6 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Archive, ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, FilePlus2, FolderInput, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { apiGet, apiPost, apiPut, ifMatchHeader } from "../../api/client";
 import type { PageChildrenResponse, PageDetail, PageSummary } from "../../api/knowledgeTypes";
 import { useFavoriteControls } from "./favoriteControls";
@@ -461,12 +461,16 @@ function TreeLevel({
 
 function TreeItemMenu({ item, onSelect, onCreateChild, onEdit, onChanged, onError, onMove, moveUpAfterSiblingId, canMoveUp, moveDownAfterSiblingId }: { item: PageSummary; onSelect: (pageId: string) => void; onCreateChild: ((pageId: string) => void) | undefined; onEdit: ((pageId: string) => void) | undefined; onChanged: () => void; onError: (message: string | null) => void; onMove: (sourcePageId: string, parentPageId: string | null, afterSiblingId: string | null) => void; moveUpAfterSiblingId: string | null; canMoveUp: boolean; moveDownAfterSiblingId: string | null }) {
   const favorites = useFavoriteControls();
+  const [menuContainer, setMenuContainer] = useState<HTMLDialogElement | null>(null);
+  const attachTrigger = useCallback((button: HTMLButtonElement | null) => {
+    setMenuContainer(button?.closest("dialog") ?? null);
+  }, []);
   async function withPage(action: (page: PageDetail) => Promise<void>) {
     onError(null);
     try { await action(await apiGet<PageDetail>(`/api/v1/pages/${item.id}`)); onChanged(); }
     catch (caught) { onError(caught instanceof Error ? caught.message : "Pagina-actie is mislukt."); }
   }
-  return <DropdownMenu.Root><DropdownMenu.Trigger className="tree-menu-trigger" aria-label={`Acties voor ${item.title}`}><MoreHorizontal aria-hidden="true" size={15} /></DropdownMenu.Trigger><DropdownMenu.Portal><DropdownMenu.Content className="dropdown-content" align="start" sideOffset={4}>
+  return <DropdownMenu.Root><DropdownMenu.Trigger ref={attachTrigger} className="tree-menu-trigger" aria-label={`Acties voor ${item.title}`}><MoreHorizontal aria-hidden="true" size={15} /></DropdownMenu.Trigger><DropdownMenu.Portal container={menuContainer}><DropdownMenu.Content className="dropdown-content" align="start" sideOffset={4}>
     <DropdownMenu.Item className="dropdown-item" onSelect={() => onCreateChild?.(item.id)}><FilePlus2 aria-hidden="true" size={14} />Subpagina</DropdownMenu.Item>
     <DropdownMenu.Item className="dropdown-item" onSelect={() => onEdit?.(item.id)}><Pencil aria-hidden="true" size={14} />Bewerken / hernoemen</DropdownMenu.Item>
     <DropdownMenu.Item className="dropdown-item" disabled={!canMoveUp} onSelect={() => onMove(item.id, item.parentPageId, moveUpAfterSiblingId)}><ArrowUp aria-hidden="true" size={14} />Eén positie omhoog</DropdownMenu.Item>

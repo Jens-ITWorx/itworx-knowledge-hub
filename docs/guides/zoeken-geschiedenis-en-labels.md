@@ -6,7 +6,14 @@ opruimen van de prullenbak. Geschreven voor redacteuren en beheerders.
 
 ## Zoeken
 
-Klik op **Zoeken** bovenaan om de zoekpagina te openen.
+Open **Kennisbank** en typ een zoekterm in **Zoeken in de kennisbank**.
+Druk op Enter om de bijbehorende documenten te zien. Op het startscherm kun je
+ook direct een favoriet of recent gelezen document openen. De zoekingang
+bovenaan de toepassing biedt toegang tot de andere domeinen.
+
+Op een smal scherm open je de documentstructuur met **Kennisboom**. Sluit de
+boom met Escape, de sluitknop of een tik naast het paneel. De opengeklapte
+takken blijven beschikbaar als je de boom opnieuw opent.
 
 - Zoeken doorzoekt titels, labels en de inhoud van pagina's. Een exacte titel of
   woordgroep weegt zwaarder mee dan een los woord dat toevallig ergens voorkomt.

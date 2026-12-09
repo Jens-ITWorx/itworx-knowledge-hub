@@ -10,6 +10,8 @@ services:
   db:
     image: postgres:18.4-bookworm@sha256:882236b897e39051d2368c5ccc6cda944904723506b2dfc97f2a8f5bc9afa382
     restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-knowledge_hub}
       POSTGRES_USER: ${POSTGRES_USER:-knowledge_hub}
@@ -38,9 +40,23 @@ services:
       args:
         BUILD_COMMIT: ${BUILD_COMMIT:-development}
     restart: unless-stopped
+    mem_limit: 1536m
+    memswap_limit: 1536m
     depends_on:
       db:
         condition: service_healthy
+    # Secrets come only from these root-only files, never from .env or `environment`
+    # (docs/23-deployment-unraid.md, "Secrets from root-only files"). Every way of starting
+    # the app reads them: a plain `compose up`, the release override and Tower's automatic
+    # deployment. Missing files are allowed; the feature then stays off.
+    #   knowledge-hub-oidc.env:  KnowledgeHub__ExternalLogin__Oidc__ClientId / __ClientSecret
+    #   knowledge-hub-gitea.env: KnowledgeHub__Gitea__Token
+    # The keys must not appear under `environment`: even an empty value there wins.
+    env_file:
+      - path: ${KNOWLEDGE_HUB_APPDATA_ROOT:-./.local-appdata}/deployment/secrets/knowledge-hub-oidc.env
+        required: false
+      - path: ${KNOWLEDGE_HUB_APPDATA_ROOT:-./.local-appdata}/deployment/secrets/knowledge-hub-gitea.env
+        required: false
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ASPNETCORE_URLS: http://0.0.0.0:8080
@@ -74,16 +90,13 @@ services:
       KnowledgeHub__ExternalLogin__Oidc__Enabled: ${KNOWLEDGE_HUB_OIDC_ENABLED:-false}
       KnowledgeHub__ExternalLogin__Oidc__DisplayName: ${KNOWLEDGE_HUB_OIDC_DISPLAY_NAME:-Authentik}
       KnowledgeHub__ExternalLogin__Oidc__Authority: ${KNOWLEDGE_HUB_OIDC_AUTHORITY:-}
-      KnowledgeHub__ExternalLogin__Oidc__ClientId: ${KNOWLEDGE_HUB_OIDC_CLIENT_ID:-}
-      KnowledgeHub__ExternalLogin__Oidc__ClientSecret: ${KNOWLEDGE_HUB_OIDC_CLIENT_SECRET:-}
+      # Client ID and secret: from knowledge-hub-oidc.env (env_file above).
       # Read-only Gitea document mirroring (docs/adr/ADR-045-read-only-gitea-document-mirroring.md).
-      # Off until both URL and token are set. The client ID, client secret and token
-      # come from .env here; to supply them from root-only env_file secrets instead, the
-      # override must reset these three keys (environment wins over env_file). See
-      # docs/23-deployment-unraid.md "Secrets from root-only files".
+      # Off until both the URL and the token (knowledge-hub-gitea.env) are set.
       KnowledgeHub__Gitea__BaseUrl: ${KNOWLEDGE_HUB_GITEA_URL:-}
-      KnowledgeHub__Gitea__Token: ${KNOWLEDGE_HUB_GITEA_TOKEN:-}
       KnowledgeHub__GiteaSync__IntervalHours: ${KNOWLEDGE_HUB_GITEA_SYNC_INTERVAL_HOURS:-6}
+      # Server-map intake proposals (docs/runbooks/server-map-intake.md). Off by default.
+      IngestionProposal__Enabled: ${KNOWLEDGE_HUB_INGESTION_PROPOSALS_ENABLED:-false}
       Build__Commit: ${BUILD_COMMIT:-development}
       # Explicit opt-in export to the operator's collector. Empty disables export.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

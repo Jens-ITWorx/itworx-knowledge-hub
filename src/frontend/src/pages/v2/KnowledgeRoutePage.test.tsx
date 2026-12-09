@@ -173,6 +173,21 @@ describe("KnowledgeRoutePage", () => {
     expect(await screen.findByRole("button", { name: "Netwerk" })).toBeInTheDocument();
   });
 
+  it.each([["Reader", false], ["Editor", true], ["Administrator", true]] as const)(
+    "shows the appropriate library actions to a %s",
+    async (role, canCreate) => {
+      stubServer();
+      renderAt("/knowledge", { role });
+      const main = await screen.findByRole("main");
+      expect(within(main).getByRole("searchbox", { name: "Zoeken in de kennisbank" })).toBeEnabled();
+      expect(within(main).getByRole("link", { name: "Labels" })).toHaveAttribute("href", "/knowledge/labels");
+      const create = within(main).queryByRole("link", { name: "Nieuwe pagina" });
+      if (canCreate) expect(create).toHaveAttribute("href", "/knowledge/new");
+      else expect(create).not.toBeInTheDocument();
+      await screen.findByText("Nog geen recente pagina’s");
+    },
+  );
+
   it("navigating to a sibling page via the tree keeps the tree mounted (no full remount)", async () => {
     stubServer();
     renderAt(`/knowledge/${rootPageId}`);
@@ -204,12 +219,21 @@ describe("KnowledgeRoutePage", () => {
     renderAt(`/knowledge/${rootPageId}`);
 
     await screen.findByRole("heading", { name: "Overzicht", level: 1 });
-    const treePanel = screen.getByLabelText("Kennisboom navigatie");
-    expect(treePanel).toHaveAttribute("hidden");
+    const treePanel = screen.getByLabelText<HTMLDialogElement>("Kennisboom navigatie");
+    // jsdom does not implement the dialog top layer. The mobile browser test
+    // exercises its actual focus, nested menu and Escape behaviour.
+    treePanel.showModal = () => treePanel.setAttribute("open", "");
+    treePanel.close = () => treePanel.removeAttribute("open");
+    const toggle = screen.getByRole("button", { name: "Kennisboom" });
+    expect(toggle).toHaveAttribute("aria-controls", treePanel.id);
+    expect(treePanel).not.toHaveAttribute("open");
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Kennisboom/ }));
-    expect(treePanel).not.toHaveAttribute("hidden");
+    await user.click(toggle);
+    expect(treePanel).toHaveAttribute("open");
+    await user.click(within(treePanel).getByRole("button", { name: "Kennisboom sluiten" }));
+    expect(treePanel).not.toHaveAttribute("open");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
   it("shows the user's own server-side favourites and recent pages on the start page", async () => {

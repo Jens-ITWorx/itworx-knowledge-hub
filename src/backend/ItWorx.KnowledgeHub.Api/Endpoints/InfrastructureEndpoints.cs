@@ -89,6 +89,7 @@ public static class InfrastructureEndpoints
         IWorkspaceRepository workspaces,
         ListInfrastructureServiceSummariesUseCase useCase,
         [FromQuery] bool? includeHidden,
+        [FromQuery] bool? favoritesOnly,
         [FromQuery] Guid? projectId,
         [FromQuery] string? search,
         [FromQuery] string? status,
@@ -103,7 +104,7 @@ public static class InfrastructureEndpoints
         }
 
         var page = await useCase.ExecuteAsync(
-            workspaceId.Value, includeHidden ?? false, projectId, search, status, cursor, limit ?? 50, cancellationToken);
+            workspaceId.Value, includeHidden ?? false, favoritesOnly ?? false, projectId, search, status, cursor, limit ?? 50, cancellationToken);
         return Results.Ok(
             new InfrastructureServiceListResponse(
                 page.Items.Select(ToSummary).ToArray(), page.NextCursor, page.TotalCount));

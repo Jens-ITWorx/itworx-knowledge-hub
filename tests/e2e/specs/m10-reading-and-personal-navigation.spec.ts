@@ -77,14 +77,31 @@ test.describe.serial("M10 reading, navigation, review and search", () => {
     await page.goto(`/knowledge/${deep.id}`);
     await expect(page.getByRole("heading", { level: 1, name: /M10 diep/ })).toBeVisible();
 
+    const toggle = page.getByRole("button", { name: "Kennisboom", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Kennisboom navigatie" });
     if (testInfo.project.name.includes("mobile")) {
-      await page.getByRole("button", { name: /Kennisboom/ }).first().click();
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      await expect(dialog.getByRole("button", { name: "Kennisboom sluiten" })).toBeFocused();
     }
     const tree = page.getByRole("navigation", { name: "Kennisboom" });
     await expect(tree.getByRole("button", { name: /^M10 diep/ })).toHaveAttribute("aria-current", "page");
     await expect(tree.getByRole("button", { name: /M10 midden .* inklappen/ })).toHaveAttribute("aria-expanded", "true");
     if (testInfo.project.name.includes("mobile")) {
-      await page.getByLabel("Kennisboom navigatie").getByRole("button", { name: "Kennisboom sluiten" }).click();
+      await tree.getByRole("button", { name: `Acties voor ${deep.title}` }).click();
+      await expect(dialog.getByRole("menuitem", { name: "Subpagina" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("menu")).toHaveCount(0);
+      await dialog.getByRole("button").last().focus();
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".knowledge-content :focus, .product-topbar :focus")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(toggle).toBeFocused();
+      await toggle.click();
+      await expect(tree.getByRole("button", { name: /M10 midden .* inklappen/ })).toHaveAttribute("aria-expanded", "true");
+      await dialog.getByRole("button", { name: "Kennisboom sluiten" }).click();
     }
 
     // The outline sits beside the text only when the document column is wide enough;
@@ -113,7 +130,11 @@ test.describe.serial("M10 reading, navigation, review and search", () => {
 
     const reader = await readerPage(browser, baseURL);
     try {
-      await reader.page.goto(`/knowledge/${middle.id}`);
+      await reader.page.goto("/knowledge/new");
+      await expect(reader.page.getByRole("heading", { name: "Kennisbank", exact: true })).toBeVisible();
+      await expect(reader.page.getByRole("link", { name: "Nieuwe pagina" })).toHaveCount(0);
+      await reader.page.goto(`/knowledge/${middle.id}/edit`);
+      await expect(reader.page.getByRole("heading", { name: middle.title, level: 1 })).toBeVisible();
       await expect(reader.page.getByRole("button", { name: "Aan favorieten toevoegen" })).toBeEnabled();
       await reader.page.getByRole("button", { name: "Aan favorieten toevoegen" }).click();
       await expect(reader.page.getByRole("status").filter({ hasText: "Toegevoegd aan je favorieten." })).toBeVisible();
@@ -143,7 +164,10 @@ test.describe.serial("M10 reading, navigation, review and search", () => {
   });
 
   test("search results show where a document lives and mark the match", async ({ page }) => {
-    await page.goto("/search?q=m10zoekterm");
+    await page.goto("/knowledge");
+    await page.getByRole("searchbox", { name: "Zoeken in de kennisbank" }).fill("m10zoekterm");
+    await page.getByRole("button", { name: "Zoeken", exact: true }).click();
+    await expect(page.getByLabel("Onderdeel", { exact: true })).toHaveValue("knowledge");
     const result = page.getByRole("link", { name: /M10 diep/ }).first();
     await expect(result).toContainText(/M10 wortel .* \/ M10 midden/);
     await expect(result.locator("mark").first()).toHaveText(/m10zoekterm/i);

@@ -70,6 +70,20 @@ describe("DashboardPage", () => {
     expect(kpis.getByText("Back-updekking").closest("a")).toBeNull();
   });
 
+  it("shows the catalog-wide signal count and a favorite beyond the first catalog page", async () => {
+    const requests = stubDashboardFetch({}, {
+      attention: { items: [{ id: "signal", name: "Opslag", health: "Degraded", presence: "Present" }], totalCount: 12 },
+      favorites: { items: [{ id: "late", name: "Zoekdienst", health: "Healthy", isFavorite: true }], totalCount: 1 },
+    });
+    renderDashboard();
+
+    const signals = (await screen.findByRole("heading", { name: "Operationele signalen" })).closest("section")!;
+    expect(within(signals).getByText("12")).toBeInTheDocument();
+    expect(within(signals).getByRole("link", { name: /Opslag/ })).toHaveAttribute("href", "/infrastructure/services/signal");
+    expect(screen.getByRole("link", { name: /Zoekdienst/ })).toHaveAttribute("href", "/infrastructure/services/late");
+    expect(requests.filter((url) => url.includes("/infrastructure/services"))).toHaveLength(2);
+  });
+
   it("says the inventory is missing instead of reporting a reassuring zero", async () => {
     mockUseReducedMotion.mockReturnValue(false);
     stubDashboardFetch({ latestSnapshot: null, hosts: [] });
@@ -131,7 +145,7 @@ function renderDashboard(overrides: Partial<SessionResponse> = {}) {
   return render(<DashboardWithSession session={{ ...session, ...overrides }} />);
 }
 
-function stubDashboardFetch(overviewOverrides: Record<string, unknown> = {}) {
+function stubDashboardFetch(overviewOverrides: Record<string, unknown> = {}, servicePages?: { attention: unknown; favorites: unknown }) {
   const overview = {
     latestSnapshot: { id: "snapshot-1", sourceKey: "unraid", sourceHash: "hash", capturedAt: "2026-08-20T08:00:00Z", importedAt: "2026-08-20T08:05:00Z", hostCount: 1, serviceCount: 80 },
     hosts: [{ id: "host-1", sourceKey: "host", hostname: "Unraid", operatingSystem: "", kernelVersion: "", architecture: "", logicalCpuCount: 8, totalMemoryBytes: 0, presence: "Present", lastSeenAt: "2026-08-20T08:00:00Z" }],
@@ -148,6 +162,8 @@ function stubDashboardFetch(overviewOverrides: Record<string, unknown> = {}) {
   vi.stubGlobal("fetch", vi.fn().mockImplementation((input: string) => {
     requests.push(input);
     if (input.includes("/infrastructure/overview")) return json(overview);
+    if (servicePages && input.includes("/infrastructure/services?status=attention&limit=5")) return json(servicePages.attention);
+    if (servicePages && input.includes("/infrastructure/services?favoritesOnly=true&limit=5")) return json(servicePages.favorites);
     if (input.includes("/projects/totals")) return json({ totalCount: 26, activeCount: 12 });
     if (input.includes("/infrastructure/services") || input.includes("/projects") || input.includes("/runbooks") || input.includes("/activity")) return json(empty);
     throw new Error(`Onverwachte fetch: ${input}`);

@@ -39,10 +39,14 @@ describe("useStableHtml", () => {
     expect(container.querySelector("article")).toBeEmptyDOMElement();
   });
 
-  it("documents the defect it prevents: an inline object rebuilds the DOM on every render", () => {
+  it("documents the React version in use: since 19.3 an inline object with the same HTML also keeps the DOM", () => {
+    // React 19.2 re-assigned innerHTML whenever the object changed identity, the defect
+    // useStableHtml was written for. React 19.3 compares the HTML string instead. The hook
+    // keeps the behaviour independent of that; if this assertion flips after an upgrade,
+    // the hook is what still protects focus and added attributes.
     const { container, rerender } = render(<Harness Component={InlineContent} html="<p>Tekst</p>" tick={1} />);
     const paragraph = container.querySelector("p")!;
     rerender(<Harness Component={InlineContent} html="<p>Tekst</p>" tick={2} />);
-    expect(container.querySelector("p")).not.toBe(paragraph);
+    expect(container.querySelector("p")).toBe(paragraph);
   });
 });

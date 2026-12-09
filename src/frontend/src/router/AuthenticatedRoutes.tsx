@@ -39,6 +39,7 @@ const AdminTaxonomiesPage = lazy(() => import("../pages/admin/AdminTaxonomiesPag
 const NotFoundPage = lazy(() => import("../pages/v2/NotFoundPage"));
 
 export function AuthenticatedRoutes({ session }: { session: SessionResponse }) {
+  const canEditKnowledge = session.role === "Editor" || session.role === "Administrator";
   return (
       <Routes>
         <Route element={<AppShell session={session} />}>
@@ -57,8 +58,8 @@ export function AuthenticatedRoutes({ session }: { session: SessionResponse }) {
           <Route path="knowledge/intake/:proposalId" element={session.features?.ingestionProposals ? <IngestionReviewPage /> : <NotFoundPage />} />
           <Route path="knowledge/review" element={<ReviewOverviewPage />} />
           <Route path="knowledge/labels" element={<LabelsPage />} />
-          <Route path="knowledge/new" element={<KnowledgeEditorRoute mode="create" />} />
-          <Route path="knowledge/:pageId/:slug?/edit" element={<KnowledgeEditorRoute mode="edit" />} />
+          <Route path="knowledge/new" element={canEditKnowledge ? <KnowledgeEditorRoute mode="create" /> : <Navigate to="/knowledge" replace />} />
+          <Route path="knowledge/:pageId/:slug?/edit" element={canEditKnowledge ? <KnowledgeEditorRoute mode="edit" /> : <Navigate to=".." relative="path" replace />} />
           <Route path="knowledge/:pageId/:slug?" element={<KnowledgeRoutePage />} />
           <Route path="search" element={<SearchRoutePage />} />
           <Route path="activity" element={<ActivityPage />} />

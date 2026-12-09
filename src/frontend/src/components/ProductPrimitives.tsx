@@ -8,9 +8,10 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow: 
 }
 
 export function StatusBadge({ value, label }: { value: string; label?: string }) {
-  const tone = /healthy|active|present|running|verified|completed/i.test(value) ? "positive"
+  const tone = /unhealthy|missing|blocked|critical|failed|stopped/i.test(value) ? "critical"
+    : /^(healthy|active|present|running|verified|completed)$/i.test(value) ? "positive"
     : /degraded|proposed|paused|review|medium/i.test(value) ? "warning"
-      : /unhealthy|missing|blocked|critical|failed|stopped/i.test(value) ? "critical" : "neutral";
+      : "neutral";
   // Explicit label wins; otherwise fall back to the shared Dutch translation table
   // (statusLabels.ts) before ever showing the raw backend enum value.
   return <span className={`status-badge ${tone}`}><span className="status-indicator" aria-hidden="true" />{label ?? statusValueLabels[value] ?? value}</span>;

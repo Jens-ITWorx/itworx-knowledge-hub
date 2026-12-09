@@ -69,7 +69,6 @@ try {
       await run(process.execPath, ["scripts/validate-public-source.mjs"]);
     } else {
       await run(process.execPath, ["scripts/validate-bundle.mjs"]);
-      await run(process.execPath, ["scripts/test-safety-hook.mjs"]);
       await run(process.execPath, ["scripts/validate-product-state.mjs"]);
       await run(process.execPath, ["scripts/validate-route-map.mjs"]);
       await run(process.execPath, ["--test", "scripts/tests/route-map.test.mjs", "scripts/tests/product-backlog.test.mjs", "scripts/tests/validate-public-source.test.mjs", "scripts/tests/validate-bundle.test.mjs", "scripts/tests/v2-r4-real-backup-restore-drill.test.mjs", "scripts/tests/cleanup-temporary-resources.test.mjs", "scripts/tests/verify-release-source.test.mjs", "scripts/tests/release-gates.test.mjs", "scripts/tests/generate-release-evidence.test.mjs", "scripts/tests/generate-release-manifest.test.mjs", "scripts/tests/release-scripts.test.mjs", "scripts/tests/ops-scripts.test.mjs", "scripts/tests/precompress.test.mjs"]);

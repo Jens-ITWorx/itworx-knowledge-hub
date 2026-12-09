@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpenText, ClipboardCheck, Clock3, FilePlus2, History, PanelLeftOpen, Search, Star, Tags, X } from "lucide-react";
-import { useId, useMemo, useState, type CSSProperties } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router";
+import { ArrowRight, BookOpenText, ClipboardCheck, Clock3, FilePlus2, History, PanelLeftOpen, Search, Star, Tags, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Link, useNavigate, useOutletContext, useParams } from "react-router";
 import type { SessionResponse } from "../../api/types";
 import { documentTypeLabels } from "../../api/knowledgeTypes";
 import {
@@ -13,7 +13,6 @@ import {
   type PersonalPageItem,
   type TakeoverResult,
 } from "../../api/personalNavigation";
-import { PageHeader } from "../../components/ProductPrimitives";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useMobileViewport } from "../../hooks/useMobileViewport";
 import { FavoriteControlsContext, useFavoriteControlsValue } from "../knowledge/favoriteControls";
@@ -47,10 +46,18 @@ export default function KnowledgeRoutePage() {
   const navigate = useNavigate();
   const { session } = useOutletContext<{ session: SessionResponse }>();
   useDocumentTitle(pageId ? "Kennisdocument" : "Kennisbank");
-  const canEdit = session.role !== "Reader";
-  const isMobile = useMobileViewport();
+  const canEdit = session.role === "Editor" || session.role === "Administrator";
   const [refreshToken, setRefreshToken] = useState(0);
   const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
+  const isMobile = useMobileViewport(() => setMobileTreeOpen(false));
+  const drawer = useRef<HTMLDialogElement>(null);
+  const drawerId = useId();
+  useEffect(() => {
+    const dialog = drawer.current;
+    if (!dialog) return;
+    if (mobileTreeOpen && !dialog.open) dialog.showModal();
+    if (!mobileTreeOpen && dialog.open) dialog.close();
+  }, [mobileTreeOpen, isMobile]);
   const bumpRefresh = () => setRefreshToken((value) => value + 1);
   const favoriteControls = useFavoriteControlsValue();
   const recordVisit = useRecordPageVisit();
@@ -71,6 +78,44 @@ export default function KnowledgeRoutePage() {
     setMobileTreeOpen(false);
   }
 
+  const tree = (
+    <div id={treePanelId} className="knowledge-tree-scroll">
+      <div className="section-heading knowledge-tree-panel-heading">
+        <div>
+          <p className="eyebrow">Documentstructuur</p>
+          <h2>Alle kennis</h2>
+        </div>
+        <button
+          type="button"
+          className="icon-button mobile-only"
+          aria-label="Kennisboom sluiten"
+          onClick={() => setMobileTreeOpen(false)}
+        >
+          <X aria-hidden="true" size={18} />
+        </button>
+      </div>
+      <KnowledgeTree
+        selectedPageId={pageId ?? null}
+        selectedPath={loadedPath?.pageId === pageId ? loadedPath?.path : undefined}
+        refreshToken={refreshToken}
+        canEdit={canEdit}
+        onSelect={(id) => {
+          setMobileTreeOpen(false);
+          void navigate(`/knowledge/${id}`);
+        }}
+        onCreateChild={(id) => {
+          setMobileTreeOpen(false);
+          void navigate(`/knowledge/new?parent=${id}`);
+        }}
+        onEdit={(id) => {
+          setMobileTreeOpen(false);
+          void navigate(`/knowledge/${id}/edit`);
+        }}
+        onChanged={bumpRefresh}
+      />
+    </div>
+  );
+
   return (
     <FavoriteControlsContext.Provider value={favoriteControls}>
       <div className="knowledge-shell" style={{ "--knowledge-tree-width": `${treeWidth}px` } as CSSProperties}>
@@ -78,69 +123,31 @@ export default function KnowledgeRoutePage() {
           type="button"
           className="button secondary knowledge-tree-mobile-toggle mobile-only"
           aria-expanded={mobileTreeOpen}
+          aria-haspopup="dialog"
+          aria-controls={isMobile ? drawerId : undefined}
           onClick={() => setMobileTreeOpen(true)}
         >
           <PanelLeftOpen aria-hidden="true" size={16} />
           Kennisboom
         </button>
-        {mobileTreeOpen && (
-          <button
-            type="button"
-            className="mobile-scrim"
-            aria-label="Kennisboom sluiten"
-            onClick={() => setMobileTreeOpen(false)}
-          />
+        {isMobile ? (
+          <dialog id={drawerId} ref={drawer} className="surface-panel knowledge-tree-panel knowledge-tree-drawer"
+            aria-label="Kennisboom navigatie" onClose={() => setMobileTreeOpen(false)}
+            onClick={(event) => {
+              if (event.target !== event.currentTarget) return;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+                setMobileTreeOpen(false);
+              }
+            }}>
+            {tree}
+          </dialog>
+        ) : (
+          <aside className="surface-panel knowledge-tree-panel" aria-label="Kennisboom navigatie">
+            {tree}
+            <KnowledgeTreeResizer width={treeWidth} onChange={setTreeWidth} controls={treePanelId} />
+          </aside>
         )}
-        <aside
-          className={
-            mobileTreeOpen
-              ? "surface-panel knowledge-tree-panel mobile-open"
-              : "surface-panel knowledge-tree-panel"
-          }
-          aria-label="Kennisboom navigatie"
-          aria-hidden={isMobile && !mobileTreeOpen}
-          inert={isMobile && !mobileTreeOpen}
-          hidden={isMobile && !mobileTreeOpen}
-        >
-          {/* The tree scrolls inside the landmark, so the width separator can stay at its
-              edge and inside the "Kennisboom navigatie" landmark (axe "region"). */}
-          <div id={treePanelId} className="knowledge-tree-scroll">
-            <div className="section-heading knowledge-tree-panel-heading">
-              <div>
-                <p className="eyebrow">Documentstructuur</p>
-                <h2>Alle kennis</h2>
-              </div>
-              <button
-                type="button"
-                className="icon-button mobile-only"
-                aria-label="Kennisboom sluiten"
-                onClick={() => setMobileTreeOpen(false)}
-              >
-                <X aria-hidden="true" size={18} />
-              </button>
-            </div>
-            <KnowledgeTree
-              selectedPageId={pageId ?? null}
-              selectedPath={loadedPath?.pageId === pageId ? loadedPath?.path : undefined}
-              refreshToken={refreshToken}
-              canEdit={canEdit}
-              onSelect={(id) => {
-                setMobileTreeOpen(false);
-                void navigate(`/knowledge/${id}`);
-              }}
-              onCreateChild={(id) => {
-                setMobileTreeOpen(false);
-                void navigate(`/knowledge/new?parent=${id}`);
-              }}
-              onEdit={(id) => {
-                setMobileTreeOpen(false);
-                void navigate(`/knowledge/${id}/edit`);
-              }}
-              onChanged={bumpRefresh}
-            />
-          </div>
-          {!isMobile && <KnowledgeTreeResizer width={treeWidth} onChange={setTreeWidth} controls={treePanelId} />}
-        </aside>
         <div className="knowledge-content">
           {pageId ? (
             <PageViewPage
@@ -163,7 +170,7 @@ export default function KnowledgeRoutePage() {
               }}
             />
           ) : (
-            <KnowledgeStart session={session} navigate={navigate} />
+            <KnowledgeStart userId={session.userId ?? "anonymous"} canEdit={canEdit} navigate={navigate} />
           )}
         </div>
       </div>
@@ -172,74 +179,61 @@ export default function KnowledgeRoutePage() {
 }
 
 function KnowledgeStart({
-  session,
+  userId,
+  canEdit,
   navigate,
 }: {
-  session: SessionResponse;
+  userId: string;
+  canEdit: boolean;
   navigate: ReturnType<typeof useNavigate>;
 }) {
-  const userId = session.userId ?? "anonymous";
   const favorites = useFavorites();
   const recents = useRecentPages(8);
+  const [query, setQuery] = useState("");
   const openPage = (page: PersonalPageItem) => {
     void navigate(`/knowledge/${page.pageId}/${page.slug}`);
   };
   return (
     <main id="main-content" tabIndex={-1} className="workspace-page knowledge-index">
-      <PageHeader
-        eyebrow="Technische kennis"
-        title="Kennisbank"
-        description="Vrije documentatie met een rustige leeservaring, traceerbare revisies en sterke relaties."
-        actions={
-          <>
-            <button className="button secondary" type="button" onClick={() => { void navigate("/knowledge/review"); }}>
-              <ClipboardCheck size={16} />
-              Herziening
-            </button>
-            <button className="button secondary" type="button" onClick={() => { void navigate("/knowledge/labels"); }}>
-              <Tags size={16} />
-              Labels
-            </button>
-            <button
-              className="button secondary"
-              type="button"
-              onClick={() => {
-                void navigate("/search");
-              }}
-            >
-              <Search size={16} />
-              Zoeken
-            </button>
-            <button
-              className="button primary"
-              type="button"
-              onClick={() => {
-                void navigate("/knowledge/new");
-              }}
-            >
-              <FilePlus2 size={16} />
-              Nieuwe pagina
-            </button>
-          </>
-        }
-      />
-      <section className="knowledge-start">
-        <article className="knowledge-feature">
-          <div className="feature-icon">
-            <BookOpenText size={24} />
+      <header className="knowledge-library-header">
+        <div className="knowledge-library-title">
+          <span className="library-icon"><BookOpenText aria-hidden="true" size={26} /></span>
+          <h1>Kennisbank</h1>
+          {canEdit && (
+            <Link to="/knowledge/new" className="button primary">
+              <FilePlus2 aria-hidden="true" size={16} />Nieuwe pagina
+            </Link>
+          )}
+        </div>
+        <form
+          className="knowledge-library-search"
+          role="search"
+          aria-label="Kennisbank"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const params = new URLSearchParams({ kind: "knowledge" });
+            if (query.trim()) params.set("q", query.trim());
+            void navigate(`/search?${params}`);
+          }}
+        >
+          <label htmlFor="knowledge-start-query">Zoeken in de kennisbank</label>
+          <div className="library-query-row">
+            <Search aria-hidden="true" size={19} />
+            <input id="knowledge-start-query" type="search" value={query}
+              placeholder="Titel of inhoud" onChange={(event) => setQuery(event.target.value)} />
+            <button className="button secondary" type="submit">Zoeken<ArrowRight aria-hidden="true" size={15} /></button>
           </div>
-          <h2>Documentatie die prettig leest</h2>
-          <p>
-            Open een pagina in de boom of maak een nieuwe technische notitie,
-            ADR, referentie of checklist.
-          </p>
-        </article>
+        </form>
+        <nav className="library-utilities" aria-label="Kennisbankoverzichten">
+          <Link to="/knowledge/labels"><Tags aria-hidden="true" size={16} />Labels</Link>
+          <Link to="/knowledge/review"><ClipboardCheck aria-hidden="true" size={16} />Herziening</Link>
+        </nav>
+      </header>
+      <section className="knowledge-start">
         <PersonalNavigationTakeover userId={userId} />
-        <div className="two-column-grid">
-          <article className="surface-panel">
-            <Star size={18} aria-hidden="true" />
-            <h3>Favorieten</h3>
-            <p>Jouw eigen belangrijke pagina’s, op elk toestel.</p>
+        <div className="library-shelves">
+          <article className="surface-panel library-shelf">
+            <h2><Star size={18} aria-hidden="true" />Favorieten</h2>
             <PersonalList
               state={favorites}
               items={favorites.data?.items}
@@ -248,10 +242,8 @@ function KnowledgeStart({
               onOpen={openPage}
             />
           </article>
-          <article className="surface-panel">
-            <Clock3 size={18} aria-hidden="true" />
-            <h3>Recent</h3>
-            <p>Je laatst geopende kennis, op elk toestel.</p>
+          <article className="surface-panel library-shelf">
+            <h2><Clock3 size={18} aria-hidden="true" />Recent</h2>
             <PersonalList
               state={recents}
               items={recents.data?.items}
